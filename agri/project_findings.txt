@@ -1,0 +1,47 @@
+
+AGRICULTURAL MARKET INTELLIGENCE
+Tomato Market Analysis - Coimbatore, Tamil Nadu
+
+DATASET
+Total records: 5079
+Markets analysed: 14
+Start date: 2024-08-05
+End date: 2025-10-30
+Missing values: 0
+Duplicate date-market pairs: 0
+
+KEY FINDINGS
+Highest average price market:
+Mettupalayam Uzhavar Sandhai (ID 10149)
+Average modal price: Rs. 2695.20
+
+Most stable market:
+Sulur Uzhavar Sandhai (ID 10151)
+Price CV: 40.07%
+
+Highest reported total quantity:
+Tiruppur South Uzhavar Sandhai (ID 10324)
+Reported quantity: 4385.35
+
+Highest monthly average price:
+Oct 2024 - Rs. 4524.88
+
+Lowest monthly average price:
+Mar 2025 - Rs. 1248.40
+
+PRICE-QUANTITY RELATIONSHIP
+Pearson correlation: -0.1094
+Spearman correlation: -0.1348
+
+RISK-ADJUSTED MARKET SCORE
+Score = 70% average-price percentile + 30% stability percentile.
+This is an indicative analytical ranking, not a verified farmer-profit
+or market recommendation.
+
+LIMITATIONS
+1. Quantity units must be verified from official API documentation.
+2. Market reporting coverage varies by month.
+3. No verified transport distance or freight cost is included.
+4. Correlation does not establish causation.
+5. The ranking does not account for commissions, handling,
+   spoilage or other transaction costs.
