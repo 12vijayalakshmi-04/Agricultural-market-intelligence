@@ -487,9 +487,15 @@ st.sidebar.markdown("""
 </div>
 """, unsafe_allow_html=True)
 
-
 st.sidebar.markdown(
-    '<h3 class="dataset-heading">📊 Dataset Information</h3>',
+    """
+    <h3 style="
+        color: white !important;
+        font-weight: 800;
+    ">
+        📊 Dataset Information
+    </h3>
+    """,
     unsafe_allow_html=True
 )
 
