@@ -20,6 +20,8 @@ st.set_page_config(
 BASE_DIR = Path(__file__).resolve().parent
 DATA_DIR = BASE_DIR / "data"
 DATA_FILE = DATA_DIR / "cleaned_tomato_data.csv"
+ASSET_DIR = BASE_DIR / "assets"
+TOMATO_IMAGE = ASSET_DIR / "tomato_farm.png"
 
 MARKET_NAMES = {
     1102: "Udumalpet",
@@ -53,6 +55,13 @@ st.markdown("""
 .kpi-label { color:#68796d; font-size:.82rem; font-weight:650; }
 .kpi-value { color:#173f2e; font-size:1.55rem; font-weight:800; padding-top:5px; }
 .kpi-note { color:#839086; font-size:.73rem; padding-top:2px; }
+.kpi:nth-of-type(1) { border-left-color:#1f9d55; }
+.kpi:nth-of-type(2) { border-left-color:#f59e0b; }
+.kpi:nth-of-type(3) { border-left-color:#1687d9; }
+.kpi:nth-of-type(4) { border-left-color:#8b5cf6; }
+.kpi:nth-of-type(5) { border-left-color:#0f9f91; }
+.hero { border-radius:16px; overflow:hidden; border:1px solid #dce8d8; margin: 8px 0 18px 0; }
+.hero-caption { background:linear-gradient(90deg,#123f2b,#2d7047); color:white; padding:10px 16px; font-weight:650; }
 div[data-testid="stMetric"] { background:white; border:1px solid #e2e9dc; padding:12px 14px; border-radius:12px; }
 .stTabs [data-baseweb="tab-list"] { gap:7px; }
 .stTabs [data-baseweb="tab"] { background:#e8eee2; border-radius:9px 9px 0 0; padding:10px 17px; }
@@ -136,6 +145,15 @@ with header_right:
     st.caption("Data-driven exploration")
 
 st.write("")
+if TOMATO_IMAGE.exists():
+    st.markdown('<div class="hero">', unsafe_allow_html=True)
+    st.image(str(TOMATO_IMAGE), use_container_width=True)
+    st.markdown(
+        '<div class="hero-caption">🍅 Tomato Market Analytics · Coimbatore District · '
+        'Explore price movement, compare markets and study historical stability</div>',
+        unsafe_allow_html=True,
+    )
+    st.markdown('</div>', unsafe_allow_html=True)
 
 # -------------------- SIDEBAR FILTERS --------------------
 st.sidebar.markdown("## 🌿 Market Controls")
@@ -193,6 +211,8 @@ st.sidebar.divider()
 st.sidebar.caption(f"Dataset rows: {len(df):,}")
 st.sidebar.caption(f"Available markets: {df['market_name'].nunique()}")
 st.sidebar.caption(f"Coverage: {date_min:%d %b %Y} – {date_max:%d %b %Y}")
+if TOMATO_IMAGE.exists():
+    st.sidebar.image(str(TOMATO_IMAGE), use_container_width=True, caption="Tomato market analytics")
 
 # -------------------- SUMMARY VALUES --------------------
 avg_price = filtered[price_col].mean()
@@ -335,6 +355,67 @@ with trends:
     )
     st.plotly_chart(fig, use_container_width=True)
 
+    st.markdown("**Compare two date periods**")
+    st.caption("Choose a second period to compare the selected market's average price. The comparison uses the same market and price metric.")
+    compare_dates = st.checkbox("Enable date-period comparison", value=False, key="enable_period_compare")
+    if compare_dates:
+        period_a, period_b = st.columns(2)
+        with period_a:
+            st.markdown("**Period A**")
+            period_a_dates = st.date_input(
+                "Period A dates",
+                value=(date_start, date_end),
+                min_value=date_min,
+                max_value=date_max,
+                key="period_a_dates",
+            )
+        with period_b:
+            st.markdown("**Period B**")
+            period_b_dates = st.date_input(
+                "Period B dates",
+                value=(date_min, date_min),
+                min_value=date_min,
+                max_value=date_max,
+                key="period_b_dates",
+            )
+        if (isinstance(period_a_dates, (tuple, list)) and len(period_a_dates) == 2
+                and isinstance(period_b_dates, (tuple, list)) and len(period_b_dates) == 2):
+            a_start, a_end = period_a_dates
+            b_start, b_end = period_b_dates
+            period_a_df = df[
+                (df["market_name"] == trend_market)
+                & df["date"].dt.date.between(a_start, a_end)
+            ]
+            period_b_df = df[
+                (df["market_name"] == trend_market)
+                & df["date"].dt.date.between(b_start, b_end)
+            ]
+            if not period_a_df.empty and not period_b_df.empty:
+                a_mean = period_a_df[price_col].mean()
+                b_mean = period_b_df[price_col].mean()
+                delta = a_mean - b_mean
+                pct = (delta / b_mean * 100) if b_mean else np.nan
+                p1, p2, p3 = st.columns(3)
+                p1.metric("Period A average", f"₹{a_mean:,.2f}")
+                p2.metric("Period B average", f"₹{b_mean:,.2f}")
+                p3.metric("Difference (A − B)", f"₹{delta:,.2f}", f"{pct:+.1f}%" if pd.notna(pct) else None)
+                period_summary = pd.DataFrame({
+                    "Period": ["Period A", "Period B"],
+                    "Average price": [a_mean, b_mean],
+                    "Records": [len(period_a_df), len(period_b_df)],
+                })
+                fig = px.bar(
+                    period_summary, x="Period", y="Average price",
+                    color="Period", text_auto=".2f",
+                    color_discrete_sequence=["#229954", "#e69a24"],
+                )
+                fig.update_layout(height=300, showlegend=False)
+                st.plotly_chart(fig, use_container_width=True)
+            else:
+                st.info("One of the selected periods has no records for this market.")
+        else:
+            st.info("Select a start and end date for both periods.")
+
     st.markdown("**Price distribution**")
     dist_type = st.radio("Distribution view", ["Box plot", "Violin plot", "Histogram"], horizontal=True)
     if dist_type == "Histogram":
@@ -392,6 +473,18 @@ with compare:
             fig.update_layout(height=max(350, 55 * len(summary)), coloraxis_showscale=False)
             st.plotly_chart(fig, use_container_width=True)
             st.dataframe(summary.round(2), use_container_width=True, hide_index=True)
+
+        st.markdown("**Multi-market price trend comparison**")
+        trend_compare = (
+            comp.groupby(["date", "market_name"], as_index=False)[price_col]
+            .mean()
+        )
+        trend_fig = px.line(
+            trend_compare, x="date", y=price_col, color="market_name",
+            markers=False, labels={"date": "Date", price_col: "Average price", "market_name": "Market"},
+        )
+        trend_fig.update_layout(height=390, hovermode="x unified")
+        st.plotly_chart(trend_fig, use_container_width=True)
 
         st.markdown("**Price vs quantity relationship**")
         if quantity_available:
@@ -458,6 +551,25 @@ with risk:
     fig.update_traces(textposition="top center")
     fig.update_layout(height=440, coloraxis_showscale=False)
     st.plotly_chart(fig, use_container_width=True)
+
+    st.markdown("**Monthly price pattern heatmap**")
+    heat = filtered.copy()
+    heat["month_name"] = heat["date"].dt.month_name().str[:3]
+    heat["year"] = heat["date"].dt.year.astype(str)
+    month_order = ["Jan", "Feb", "Mar", "Apr", "May", "Jun",
+                   "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+    heat["month_name"] = pd.Categorical(heat["month_name"], categories=month_order, ordered=True)
+    heat_data = heat.pivot_table(
+        index="market_name", columns="month_name", values=price_col,
+        aggfunc="mean", observed=False,
+    )
+    if not heat_data.empty:
+        heat_fig = px.imshow(
+            heat_data, aspect="auto", color_continuous_scale="YlGn",
+            labels={"x": "Month", "y": "Market", "color": "Average price"},
+        )
+        heat_fig.update_layout(height=max(350, 32 * len(heat_data)))
+        st.plotly_chart(heat_fig, use_container_width=True)
 
     st.markdown("**Market stability table**")
     st.dataframe(
