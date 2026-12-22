@@ -269,7 +269,10 @@ div.stButton > button {
     color: #52675a;
     font-size: .8rem;
 }
-
+[data-testid="stSidebar"] .dataset-heading {
+    color: #FFFFFF !important;
+    font-weight: 800 !important;
+}
 </style>
 """, unsafe_allow_html=True)
 
@@ -485,7 +488,10 @@ st.sidebar.markdown("""
 """, unsafe_allow_html=True)
 
 
-st.sidebar.markdown("## 🌿 Dashboard Controls")
+st.sidebar.markdown(
+    '<h3 class="dataset-heading">📊 Dataset Information</h3>',
+    unsafe_allow_html=True
+)
 
 st.sidebar.caption(
     "Customize your market analysis."
