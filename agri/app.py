@@ -210,6 +210,44 @@ div.stButton > button {
     color: #6e7c70;
     font-size: .8rem;
 }
+
+/* SIDEBAR READABILITY */
+
+[data-testid="stSidebar"] {
+    background-color: #eef3e8 !important;
+}
+
+[data-testid="stSidebar"] [data-testid="stMarkdownContainer"] p,
+[data-testid="stSidebar"] label,
+[data-testid="stSidebar"] .stCaption,
+[data-testid="stSidebar"] small {
+    color: #263b2e !important;
+}
+
+[data-testid="stSidebar"] h1,
+[data-testid="stSidebar"] h2,
+[data-testid="stSidebar"] h3 {
+    color: #174b35 !important;
+    font-weight: 750;
+}
+
+[data-testid="stSidebar"] [data-testid="stMetricLabel"] {
+    color: #405b49 !important;
+}
+
+[data-testid="stSidebar"] [data-testid="stMetricValue"] {
+    color: #174b35 !important;
+    font-weight: 800;
+}
+
+[data-testid="stSidebar"] .dataset-card {
+    background-color: #dce9d5;
+    color: #174b35;
+    border: 1px solid #c5d8bd;
+    border-radius: 12px;
+    padding: 15px;
+}
+
 </style>
 """, unsafe_allow_html=True)
 
