@@ -99,8 +99,8 @@ st.markdown("""
 
 .sidebar-brand h2 {
     color: #FFFFFF !important;
-    font-size: 1.65rem !important;
-    font-weight: 800 !important;
+    font-size: 1.80rem !important;
+    font-weight: 900 !important;
     margin: 0;
 }
 
@@ -272,8 +272,8 @@ div.stButton > button {
 }
 [data-testid="stSidebar"] .dataset-heading {
     color: #FFFFFF !important;
-    font-size: 1.25rem !important;
-    font-weight: 800 !important;
+    font-size: 1.45rem !important;
+    font-weight: 900 !important;
 }
 </style>
 """, unsafe_allow_html=True)
