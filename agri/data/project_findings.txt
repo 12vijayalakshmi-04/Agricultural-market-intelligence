@@ -1,47 +1,60 @@
 
 AGRICULTURAL MARKET INTELLIGENCE
-Tomato Market Analysis - Coimbatore, Tamil Nadu
+Tomato Market Analytics – Coimbatore, Tamil Nadu
 
-DATASET
-Total records: 5079
-Markets analysed: 14
-Start date: 2024-08-05
-End date: 2025-10-30
-Missing values: 0
-Duplicate date-market pairs: 0
+PROJECT SUMMARY
+----------------
+This project analyzes tomato market prices and reported quantities across 14 markets in Coimbatore district, Tamil Nadu.
 
-KEY FINDINGS
-Highest average price market:
-Mettupalayam Uzhavar Sandhai (ID 10149)
-Average modal price: Rs. 2695.20
+DATASET OVERVIEW
+----------------
+Total cleaned records : 5,079
+Number of markets     : 14
+Start date            : 05 August 2024
+End date              : 30 October 2025
+Commodity             : Tomato
 
-Most stable market:
-Sulur Uzhavar Sandhai (ID 10151)
-Price CV: 40.07%
+KEY ANALYTICAL FINDINGS
+-----------------------
+1. Market prices vary across the selected markets and reporting periods.
 
-Highest reported total quantity:
-Tiruppur South Uzhavar Sandhai (ID 10324)
-Reported quantity: 4385.35
+2. Price trends can be explored at daily, weekly and monthly levels.
 
-Highest monthly average price:
-Oct 2024 - Rs. 4524.88
+3. The Coefficient of Variation (CV) helps compare historical price variability.
 
-Lowest monthly average price:
-Mar 2025 - Rs. 1248.40
+4. Market rankings provide an analytical comparison of average prices and price stability.
 
-PRICE-QUANTITY RELATIONSHIP
-Pearson correlation: -0.1094
-Spearman correlation: -0.1348
+5. Price and reported quantity can be compared to explore their historical relationship.
 
-RISK-ADJUSTED MARKET SCORE
-Score = 70% average-price percentile + 30% stability percentile.
-This is an indicative analytical ranking, not a verified farmer-profit
-or market recommendation.
+6. Monthly reporting coverage differs across markets and periods.
+
+METHODOLOGY
+-----------
+- Data collection using the CEDA Agmarknet API.
+- Data cleaning and preprocessing.
+- Price and quantity data integration.
+- Exploratory data analysis.
+- Market-wise and monthly comparisons.
+- Price variability analysis using CV.
+- Interactive dashboard development using Streamlit and Plotly.
+
+TECHNOLOGIES
+------------
+Python
+Pandas
+NumPy
+Plotly
+Streamlit
 
 LIMITATIONS
-1. Quantity units must be verified from official API documentation.
-2. Market reporting coverage varies by month.
-3. No verified transport distance or freight cost is included.
-4. Correlation does not establish causation.
-5. The ranking does not account for commissions, handling,
-   spoilage or other transaction costs.
+-----------
+- Reporting coverage varies by market and month.
+- Source units should be verified before operational use.
+- Historical price stability does not guarantee future performance.
+- Transportation, storage and other farmer-specific costs are not included.
+
+CONCLUSION
+----------
+The project transforms historical agricultural market data into an interactive dashboard for exploring tomato price movements, comparing markets and examining historical price variability.
+
+The results are analytical insights and should not be treated as guaranteed farmer-profit or selling recommendations.
