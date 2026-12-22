@@ -15,7 +15,7 @@ import streamlit as st
 
 st.set_page_config(
     page_title="Agricultural Market Intelligence",
-    page_icon="🌱",
+    page_icon="🍅",
     layout="wide",
     initial_sidebar_state="expanded",
 )
@@ -23,6 +23,9 @@ st.set_page_config(
 BASE_DIR = Path(__file__).resolve().parent
 DATA_DIR = BASE_DIR / "data"
 DATA_FILE = DATA_DIR / "cleaned_tomato_data.csv"
+
+ASSET_DIR = BASE_DIR / "assets"
+TOMATO_IMAGE = ASSET_DIR / "tomato_farm.png"
 
 
 MARKET_NAMES = {
@@ -44,12 +47,11 @@ MARKET_NAMES = {
 
 
 # ============================================================
-# CUSTOM DESIGN
+# STYLE
 # ============================================================
 
 st.markdown("""
 <style>
-
 :root {
     --green: #174b35;
     --lime: #a8c95a;
@@ -61,14 +63,49 @@ st.markdown("""
     color: #17251d;
 }
 
+/* SIDEBAR */
 [data-testid="stSidebar"] {
-    background: #153d2c;
+    background: linear-gradient(180deg, #153d2c, #24583c);
 }
 
-[data-testid="stSidebar"] * {
-    color: #f4f7ed !important;
+[data-testid="stSidebar"] [data-testid="stMarkdownContainer"] * {
+    color: #f4f7ed;
 }
 
+[data-testid="stSidebar"] label {
+    color: #ffffff !important;
+}
+
+[data-testid="stSidebar"] input {
+    color: #173f2e !important;
+}
+
+[data-testid="stSidebar"] [data-baseweb="select"] {
+    color: #173f2e !important;
+}
+
+/* SIDEBAR BRAND */
+.sidebar-brand {
+    background: rgba(255,255,255,.10);
+    border: 1px solid rgba(255,255,255,.18);
+    padding: 15px;
+    border-radius: 13px;
+    margin-bottom: 18px;
+}
+
+.sidebar-brand h2 {
+    color: white;
+    font-size: 1.25rem;
+    margin: 0;
+}
+
+.sidebar-brand p {
+    color: #dcebdc;
+    font-size: .8rem;
+    margin: 5px 0 0 0;
+}
+
+/* HEADINGS */
 .main-title {
     font-size: 2rem;
     font-weight: 800;
@@ -90,7 +127,6 @@ st.markdown("""
 }
 
 /* KPI CARDS */
-
 .kpi {
     background: white;
     border: 1px solid #e2e9dc;
@@ -120,6 +156,22 @@ st.markdown("""
     padding-top: 2px;
 }
 
+/* HERO */
+.hero {
+    border-radius: 16px;
+    overflow: hidden;
+    border: 1px solid #dce8d8;
+    margin: 8px 0 18px 0;
+}
+
+.hero-caption {
+    background: linear-gradient(90deg,#123f2b,#2d7047);
+    color: white;
+    padding: 10px 16px;
+    font-weight: 650;
+}
+
+/* METRICS */
 div[data-testid="stMetric"] {
     background: white;
     border: 1px solid #e2e9dc;
@@ -128,7 +180,6 @@ div[data-testid="stMetric"] {
 }
 
 /* TABS */
-
 .stTabs [data-baseweb="tab-list"] {
     gap: 7px;
 }
@@ -144,8 +195,7 @@ div[data-testid="stMetric"] {
     color: white !important;
 }
 
-/* TABLE */
-
+/* TABLES AND BUTTONS */
 div[data-testid="stDataFrame"] {
     border: 1px solid #e1e8dd;
     border-radius: 10px;
@@ -160,46 +210,6 @@ div.stButton > button {
     color: #6e7c70;
     font-size: .8rem;
 }
-
-/* SIDEBAR INFORMATION CARDS */
-
-[data-testid="stSidebar"] .sidebar-info-card {
-    background: #f3f7ee;
-    border: 1px solid #dce8d5;
-    border-radius: 12px;
-    padding: 13px;
-    margin: 12px 0;
-}
-
-[data-testid="stSidebar"] .sidebar-info-card h4 {
-    color: #174b35 !important;
-    font-size: 1rem;
-    margin: 0 0 10px 0;
-}
-
-[data-testid="stSidebar"] .sidebar-info-card p {
-    color: #52675a !important;
-    font-size: .78rem;
-    margin: 5px 0;
-}
-
-[data-testid="stSidebar"] .sidebar-info-card strong {
-    color: #174b35 !important;
-}
-
-[data-testid="stSidebar"] .sidebar-info-card .info-value {
-    color: #174b35 !important;
-    font-size: 1.15rem;
-    font-weight: 800;
-    margin-bottom: 8px;
-}
-
-[data-testid="stSidebar"] .sidebar-info-card .info-note {
-    color: #68796d !important;
-    font-size: .72rem;
-    margin-top: 8px;
-}
-
 </style>
 """, unsafe_allow_html=True)
 
@@ -262,7 +272,7 @@ def load_dataset(path):
         "modal_price",
         "min_price",
         "max_price",
-        "quantity"
+        "quantity",
     ]:
         if col in data.columns:
             data[col] = pd.to_numeric(
@@ -291,7 +301,7 @@ def load_dataset(path):
 
 
 # ============================================================
-# CHECK DATASET
+# DATA VALIDATION
 # ============================================================
 
 if not DATA_DIR.exists():
@@ -331,8 +341,7 @@ try:
 except Exception as exc:
 
     st.error(
-        "Dataset loading failed. "
-        "Check the CSV column names and file format."
+        "Dataset loading failed. Check the CSV columns and format."
     )
 
     st.exception(exc)
@@ -340,6 +349,7 @@ except Exception as exc:
 
 
 if df.empty:
+
     st.error("The CSV contains no usable records.")
     st.stop()
 
@@ -354,16 +364,16 @@ with header_left:
 
     st.markdown(
         '<div class="main-title">'
-        '🌱 Agricultural Market Intelligence'
+        '🍅 Agricultural Market Intelligence'
         '</div>',
-        unsafe_allow_html=True
+        unsafe_allow_html=True,
     )
 
     st.markdown(
         '<div class="sub-title">'
         'Tomato market analytics · Coimbatore district · Tamil Nadu'
         '</div>',
-        unsafe_allow_html=True
+        unsafe_allow_html=True,
     )
 
 with header_right:
@@ -371,34 +381,83 @@ with header_right:
     st.markdown("**MARKET INSIGHTS**")
     st.caption("Data-driven exploration")
 
+
 st.write("")
+
+
+if TOMATO_IMAGE.exists():
+
+    st.markdown(
+        '<div class="hero">',
+        unsafe_allow_html=True,
+    )
+
+    st.image(
+        str(TOMATO_IMAGE),
+        use_container_width=True,
+    )
+
+    st.markdown(
+        '<div class="hero-caption">'
+        '🍅 Tomato Market Analytics · Coimbatore District · '
+        'Explore price movement, compare markets and study historical stability'
+        '</div>',
+        unsafe_allow_html=True,
+    )
+
+    st.markdown(
+        '</div>',
+        unsafe_allow_html=True,
+    )
 
 
 # ============================================================
 # SIDEBAR FILTERS
 # ============================================================
 
-st.sidebar.markdown("## 🌿 Market Controls")
+st.sidebar.markdown("""
+<div class="sidebar-brand">
+    <h2>🍅 Tomato Intelligence</h2>
+    <p>Coimbatore Market Analytics</p>
+    <p>Explore • Compare • Analyse</p>
+</div>
+""", unsafe_allow_html=True)
+
+
+st.sidebar.markdown("## 🌿 Dashboard Controls")
 
 st.sidebar.caption(
-    "Customize the dashboard using the filters below."
+    "Customize your market analysis."
 )
+
+
+# DATE FILTER
+
+st.sidebar.markdown("### 📅 Analysis Period")
 
 date_min = df["date"].min().date()
 date_max = df["date"].max().date()
 
 date_selection = st.sidebar.date_input(
-    "Analysis period",
+    "Select date range",
     value=(date_min, date_max),
     min_value=date_min,
     max_value=date_max,
+    format="DD/MM/YYYY",
+    key="main_date_filter",
 )
 
-if isinstance(date_selection, (tuple, list)) and len(date_selection) == 2:
+if (
+    isinstance(date_selection, (tuple, list))
+    and len(date_selection) == 2
+):
 
     date_start, date_end = date_selection
 
-elif isinstance(date_selection, (tuple, list)) and len(date_selection) == 1:
+elif (
+    isinstance(date_selection, (tuple, list))
+    and len(date_selection) == 1
+):
 
     date_start = date_end = date_selection[0]
 
@@ -407,50 +466,67 @@ else:
     date_start = date_end = date_selection
 
 
+st.sidebar.divider()
+
+
+# MARKET FILTER
+
+st.sidebar.markdown("### 📍 Market Selection")
+
 all_markets = sorted(
-    df["market_name"].unique().tolist()
+    df["market_name"].dropna().unique().tolist()
 )
 
 selected_markets = st.sidebar.multiselect(
-    "Markets",
-    all_markets,
+    "Choose markets",
+    options=all_markets,
     default=all_markets,
+    key="main_market_filter",
 )
 
-if not selected_markets:
-
-    st.warning(
-        "Select at least one market from the sidebar."
-    )
-
-    st.stop()
-
-
-metric_choice = st.sidebar.selectbox(
-    "Price metric",
-    [
-        "Modal price",
-        "Minimum price",
-        "Maximum price"
-    ],
+st.sidebar.caption(
+    f"Selected: {len(selected_markets)} / {len(all_markets)} markets"
 )
 
-metric_map = {
+
+st.sidebar.divider()
+
+
+# PRICE METRIC FILTER
+
+st.sidebar.markdown("### 💰 Price Analysis")
+
+metric_options = {
     "Modal price": "modal_price",
     "Minimum price": "min_price",
     "Maximum price": "max_price",
 }
 
-price_col = metric_map[metric_choice]
+available_metrics = [
+    label
+    for label, column in metric_options.items()
+    if column in df.columns
+]
 
-if price_col not in df.columns:
+metric_choice = st.sidebar.selectbox(
+    "Choose price metric",
+    options=available_metrics,
+    index=0,
+    key="main_price_metric",
+)
 
-    st.sidebar.warning(
-        f"{metric_choice} is not available. Modal price is used."
-    )
+price_col = metric_options[metric_choice]
 
-    price_col = "modal_price"
-    metric_choice = "Modal price"
+
+st.sidebar.divider()
+
+
+# FILTER DATA
+
+if not selected_markets:
+
+    st.warning("Please select at least one market.")
+    st.stop()
 
 
 filtered = df[
@@ -468,78 +544,51 @@ if filtered.empty:
     st.stop()
 
 
-# ============================================================
-# SIDEBAR DATASET INFORMATION - UPDATED DESIGN
-# ============================================================
+# SIDEBAR DATASET INFORMATION
+
+st.sidebar.markdown("### 📊 Dataset Information")
+
+st.sidebar.metric(
+    "Original Records",
+    f"{len(df):,}",
+)
+
+st.sidebar.metric(
+    "Filtered Records",
+    f"{len(filtered):,}",
+)
+
+st.sidebar.metric(
+    "Selected Markets",
+    filtered["market_name"].nunique(),
+)
+
+st.sidebar.caption(
+    f"Dataset coverage: {date_min:%d %b %Y} – "
+    f"{date_max:%d %b %Y}"
+)
+
+st.sidebar.caption(
+    f"Selected period: {date_start:%d %b %Y} – "
+    f"{date_end:%d %b %Y}"
+)
 
 st.sidebar.divider()
 
-st.sidebar.markdown(
-    f"""
-    <div class="sidebar-info-card">
+st.sidebar.markdown("### 🍅 About This Project")
 
-        <h4>📊 Dataset Information</h4>
-
-        <p>Original Records</p>
-        <div class="info-value">{len(df):,}</div>
-
-        <p>Filtered Records</p>
-        <div class="info-value">{len(filtered):,}</div>
-
-        <p>Selected Markets</p>
-        <div class="info-value">
-            {filtered["market_name"].nunique()}
-        </div>
-
-        <p class="info-note">
-            Dataset coverage:
-            {date_min:%d %b %Y} – {date_max:%d %b %Y}
-        </p>
-
-        <p class="info-note">
-            Selected period:
-            {date_start:%d %b %Y} – {date_end:%d %b %Y}
-        </p>
-
-    </div>
-    """,
-    unsafe_allow_html=True
+st.sidebar.caption(
+    "Agricultural Market Intelligence analyses historical "
+    "tomato prices and reported quantities across Coimbatore markets."
 )
 
+if TOMATO_IMAGE.exists():
 
-# ============================================================
-# ABOUT THIS PROJECT - UPDATED DESIGN
-# ============================================================
-
-st.sidebar.markdown(
-    """
-    <div class="sidebar-info-card">
-
-        <h4>🍅 About This Project</h4>
-
-        <p>
-            Agricultural Market Intelligence analyses
-            historical tomato prices and reported quantities
-            across Coimbatore markets.
-        </p>
-
-        <p>
-            <strong>Commodity:</strong> Tomato
-        </p>
-
-        <p>
-            <strong>Location:</strong> Coimbatore, Tamil Nadu
-        </p>
-
-        <p>
-            <strong>Analysis:</strong> Price, quantity
-            and market stability
-        </p>
-
-    </div>
-    """,
-    unsafe_allow_html=True
-)
+    st.sidebar.image(
+        str(TOMATO_IMAGE),
+        use_container_width=True,
+        caption="Tomato market analytics",
+    )
 
 
 # ============================================================
@@ -554,7 +603,10 @@ min_price = filtered[price_col].min()
 market_count = filtered["market_name"].nunique()
 record_count = len(filtered)
 
-quantity_available = "quantity" in filtered.columns
+quantity_available = (
+    "quantity" in filtered.columns
+    and filtered["quantity"].notna().any()
+)
 
 avg_quantity = (
     filtered["quantity"].mean()
@@ -566,29 +618,17 @@ avg_quantity = (
 def kpi(label, value, note):
 
     st.markdown(
-        f"""
-        <div class="kpi">
-
-            <div class="kpi-label">
-                {label}
-            </div>
-
-            <div class="kpi-value">
-                {value}
-            </div>
-
-            <div class="kpi-note">
-                {note}
-            </div>
-
-        </div>
-        """,
+        f'<div class="kpi">'
+        f'<div class="kpi-label">{label}</div>'
+        f'<div class="kpi-value">{value}</div>'
+        f'<div class="kpi-note">{note}</div>'
+        f'</div>',
         unsafe_allow_html=True,
     )
 
 
 # ============================================================
-# DASHBOARD TABS
+# TABS
 # ============================================================
 
 overview, trends, compare, risk, explorer = st.tabs([
@@ -596,21 +636,19 @@ overview, trends, compare, risk, explorer = st.tabs([
     "⌁ Price Trends",
     "⇄ Market Comparison",
     "◈ Risk & Stability",
-    "▤ Data Explorer"
+    "▤ Data Explorer",
 ])
 
 
 # ============================================================
-# TAB 1: OVERVIEW
+# OVERVIEW
 # ============================================================
 
 with overview:
 
     st.markdown(
-        '<div class="section-title">'
-        'Market at a glance'
-        '</div>',
-        unsafe_allow_html=True
+        '<div class="section-title">Market at a glance</div>',
+        unsafe_allow_html=True,
     )
 
     a, b, c, d, e = st.columns(5)
@@ -619,42 +657,44 @@ with overview:
         kpi(
             "Average price",
             f"₹{avg_price:,.0f}",
-            metric_choice
+            metric_choice,
         )
 
     with b:
         kpi(
             "Median price",
             f"₹{median_price:,.0f}",
-            "Selected records"
+            "Selected records",
         )
 
     with c:
         kpi(
             "Highest price",
             f"₹{max_price:,.0f}",
-            "Selected period"
+            "Selected period",
         )
 
     with d:
         kpi(
             "Markets",
             f"{market_count}",
-            "Included in analysis"
+            "Included in analysis",
         )
 
     with e:
         kpi(
             "Data records",
             f"{record_count:,}",
-            "After filters"
+            "After filters",
         )
+
 
     st.write("")
 
     left, right = st.columns([1.65, 1])
 
-    # PRICE TREND
+
+    # PRICE MOVEMENT
 
     with left:
 
@@ -662,12 +702,13 @@ with overview:
             '<div class="section-title">'
             'Price movement over time'
             '</div>',
-            unsafe_allow_html=True
+            unsafe_allow_html=True,
         )
 
-        daily = filtered.groupby(
-            "date", as_index=False
-        )[price_col].mean()
+        daily = (
+            filtered.groupby("date", as_index=False)[price_col]
+            .mean()
+        )
 
         fig = px.area(
             daily,
@@ -676,13 +717,13 @@ with overview:
             color_discrete_sequence=["#6d9f45"],
             labels={
                 "date": "Date",
-                price_col: "Average price"
+                price_col: "Average price",
             },
         )
 
         fig.update_traces(
             line_width=2,
-            fillcolor="rgba(139,184,83,.20)"
+            fillcolor="rgba(139,184,83,.20)",
         )
 
         fig.update_layout(
@@ -695,8 +736,9 @@ with overview:
 
         st.plotly_chart(
             fig,
-            use_container_width=True
+            use_container_width=True,
         )
+
 
     # MARKET LEADERBOARD
 
@@ -706,7 +748,7 @@ with overview:
             '<div class="section-title">'
             'Market price leaderboard'
             '</div>',
-            unsafe_allow_html=True
+            unsafe_allow_html=True,
         )
 
         leaderboard = (
@@ -726,7 +768,7 @@ with overview:
             color_discrete_sequence=["#477e4c"],
             labels={
                 price_col: "Average price",
-                "market_name": ""
+                "market_name": "",
             },
         )
 
@@ -739,16 +781,15 @@ with overview:
 
         st.plotly_chart(
             fig,
-            use_container_width=True
+            use_container_width=True,
         )
+
 
     # MONTHLY MARKET PULSE
 
     st.markdown(
-        '<div class="section-title">'
-        'Monthly market pulse'
-        '</div>',
-        unsafe_allow_html=True
+        '<div class="section-title">Monthly market pulse</div>',
+        unsafe_allow_html=True,
     )
 
     monthly = filtered.assign(
@@ -757,7 +798,7 @@ with overview:
 
     monthly = monthly.groupby(
         "month",
-        as_index=False
+        as_index=False,
     ).agg(
         average_price=(price_col, "mean"),
         records=(price_col, "size"),
@@ -782,7 +823,10 @@ with overview:
             y=monthly["average_price"],
             name="Average price",
             mode="lines+markers",
-            line=dict(color="#174b35", width=3),
+            line=dict(
+                color="#174b35",
+                width=3,
+            ),
             yaxis="y2",
         )
     )
@@ -794,11 +838,11 @@ with overview:
         yaxis2=dict(
             title="Average price",
             overlaying="y",
-            side="right"
+            side="right",
         ),
         legend=dict(
             orientation="h",
-            y=1.12
+            y=1.12,
         ),
         paper_bgcolor="rgba(0,0,0,0)",
         plot_bgcolor="rgba(0,0,0,0)",
@@ -806,12 +850,12 @@ with overview:
 
     st.plotly_chart(
         fig,
-        use_container_width=True
+        use_container_width=True,
     )
 
 
 # ============================================================
-# TAB 2: PRICE TRENDS
+# PRICE TRENDS
 # ============================================================
 
 with trends:
@@ -820,17 +864,21 @@ with trends:
         '<div class="section-title">'
         'Explore price behaviour'
         '</div>',
-        unsafe_allow_html=True
+        unsafe_allow_html=True,
     )
 
     x1, x2, x3 = st.columns(3)
+
+    available_trend_markets = sorted(
+        filtered["market_name"].unique()
+    )
 
     with x1:
 
         trend_market = st.selectbox(
             "Market",
-            sorted(filtered["market_name"].unique()),
-            key="trend_market"
+            available_trend_markets,
+            key="trend_market",
         )
 
     with x2:
@@ -838,7 +886,8 @@ with trends:
         frequency = st.selectbox(
             "Time aggregation",
             ["Daily", "Weekly", "Monthly"],
-            index=0
+            index=0,
+            key="trend_frequency",
         )
 
     with x3:
@@ -847,12 +896,15 @@ with trends:
             "Smoothing window",
             1,
             30,
-            7
+            7,
+            key="smooth_window",
         )
+
 
     trend_source = filtered[
         filtered["market_name"] == trend_market
     ].copy()
+
 
     if frequency == "Weekly":
 
@@ -876,10 +928,12 @@ with trends:
             trend_source["date"].dt.floor("D")
         )
 
-    trend = trend_source.groupby(
-        "period",
-        as_index=False
-    )[price_col].mean()
+
+    trend = (
+        trend_source.groupby("period", as_index=False)[price_col]
+        .mean()
+        .sort_values("period")
+    )
 
     trend["moving_average"] = (
         trend[price_col]
@@ -887,10 +941,13 @@ with trends:
         .mean()
     )
 
+
     show_average = st.checkbox(
         "Show moving average",
-        value=True
+        value=True,
+        key="show_moving_average",
     )
+
 
     fig = go.Figure()
 
@@ -900,9 +957,13 @@ with trends:
             y=trend[price_col],
             mode="lines+markers",
             name=metric_choice,
-            line=dict(color="#397c50", width=2),
+            line=dict(
+                color="#397c50",
+                width=2,
+            ),
         )
     )
+
 
     if show_average:
 
@@ -915,10 +976,11 @@ with trends:
                 line=dict(
                     color="#e1a52d",
                     width=3,
-                    dash="dash"
+                    dash="dash",
                 ),
             )
         )
+
 
     fig.update_layout(
         height=440,
@@ -931,8 +993,160 @@ with trends:
 
     st.plotly_chart(
         fig,
-        use_container_width=True
+        use_container_width=True,
     )
+
+
+    # DATE PERIOD COMPARISON
+
+    st.markdown("**Compare two date periods**")
+
+    st.caption(
+        "Compare the selected market's average price across "
+        "two independently selected date periods."
+    )
+
+    compare_dates = st.checkbox(
+        "Enable date-period comparison",
+        value=False,
+        key="enable_period_compare",
+    )
+
+
+    if compare_dates:
+
+        period_a, period_b = st.columns(2)
+
+        with period_a:
+
+            st.markdown("**Period A**")
+
+            period_a_dates = st.date_input(
+                "Period A dates",
+                value=(date_start, date_end),
+                min_value=date_min,
+                max_value=date_max,
+                key="period_a_dates",
+            )
+
+        with period_b:
+
+            st.markdown("**Period B**")
+
+            period_b_dates = st.date_input(
+                "Period B dates",
+                value=(date_min, date_min),
+                min_value=date_min,
+                max_value=date_max,
+                key="period_b_dates",
+            )
+
+
+        if (
+            isinstance(period_a_dates, (tuple, list))
+            and len(period_a_dates) == 2
+            and isinstance(period_b_dates, (tuple, list))
+            and len(period_b_dates) == 2
+        ):
+
+            a_start, a_end = period_a_dates
+            b_start, b_end = period_b_dates
+
+            # Compare periods within the selected markets.
+            # This comparison can use dates outside the main
+            # date filter, but only for the selected trend market.
+
+            period_a_df = df[
+                (df["market_name"] == trend_market)
+                & df["date"].dt.date.between(a_start, a_end)
+            ]
+
+            period_b_df = df[
+                (df["market_name"] == trend_market)
+                & df["date"].dt.date.between(b_start, b_end)
+            ]
+
+
+            if (
+                not period_a_df.empty
+                and not period_b_df.empty
+            ):
+
+                a_mean = period_a_df[price_col].mean()
+                b_mean = period_b_df[price_col].mean()
+
+                delta = a_mean - b_mean
+
+                pct = (
+                    delta / b_mean * 100
+                    if b_mean
+                    else np.nan
+                )
+
+                p1, p2, p3 = st.columns(3)
+
+                p1.metric(
+                    "Period A average",
+                    f"₹{a_mean:,.2f}",
+                )
+
+                p2.metric(
+                    "Period B average",
+                    f"₹{b_mean:,.2f}",
+                )
+
+                p3.metric(
+                    "Difference (A − B)",
+                    f"₹{delta:,.2f}",
+                    f"{pct:+.1f}%" if pd.notna(pct) else None,
+                )
+
+
+                period_summary = pd.DataFrame({
+                    "Period": ["Period A", "Period B"],
+                    "Average price": [a_mean, b_mean],
+                    "Records": [
+                        len(period_a_df),
+                        len(period_b_df),
+                    ],
+                })
+
+
+                fig = px.bar(
+                    period_summary,
+                    x="Period",
+                    y="Average price",
+                    color="Period",
+                    text_auto=".2f",
+                    color_discrete_sequence=[
+                        "#229954",
+                        "#e69a24",
+                    ],
+                )
+
+                fig.update_layout(
+                    height=300,
+                    showlegend=False,
+                )
+
+                st.plotly_chart(
+                    fig,
+                    use_container_width=True,
+                )
+
+            else:
+
+                st.info(
+                    "One of the selected periods has no records "
+                    "for this market."
+                )
+
+        else:
+
+            st.info(
+                "Select a start and end date for both periods."
+            )
+
 
     # PRICE DISTRIBUTION
 
@@ -941,8 +1155,10 @@ with trends:
     dist_type = st.radio(
         "Distribution view",
         ["Box plot", "Violin plot", "Histogram"],
-        horizontal=True
+        horizontal=True,
+        key="distribution_type",
     )
+
 
     if dist_type == "Histogram":
 
@@ -950,7 +1166,7 @@ with trends:
             trend_source,
             x=price_col,
             nbins=30,
-            color_discrete_sequence=["#82a94e"]
+            color_discrete_sequence=["#82a94e"],
         )
 
     elif dist_type == "Violin plot":
@@ -960,7 +1176,7 @@ with trends:
             y=price_col,
             box=True,
             points="outliers",
-            color_discrete_sequence=["#82a94e"]
+            color_discrete_sequence=["#82a94e"],
         )
 
     else:
@@ -969,23 +1185,24 @@ with trends:
             trend_source,
             y=price_col,
             points="outliers",
-            color_discrete_sequence=["#82a94e"]
+            color_discrete_sequence=["#82a94e"],
         )
+
 
     fig.update_layout(
         height=320,
         paper_bgcolor="rgba(0,0,0,0)",
-        plot_bgcolor="rgba(0,0,0,0)"
+        plot_bgcolor="rgba(0,0,0,0)",
     )
 
     st.plotly_chart(
         fig,
-        use_container_width=True
+        use_container_width=True,
     )
 
 
 # ============================================================
-# TAB 3: MARKET COMPARISON
+# MARKET COMPARISON
 # ============================================================
 
 with compare:
@@ -994,17 +1211,27 @@ with compare:
         '<div class="section-title">'
         'Compare selected markets'
         '</div>',
-        unsafe_allow_html=True
+        unsafe_allow_html=True,
     )
+
+
+    available_comparison_markets = sorted(
+        filtered["market_name"].unique()
+    )
+
+
+    default_comparison = available_comparison_markets[
+        :min(4, len(available_comparison_markets))
+    ]
+
 
     comparison_markets = st.multiselect(
         "Choose markets to compare",
-        sorted(filtered["market_name"].unique()),
-        default=sorted(
-            filtered["market_name"].unique()
-        )[:min(4, market_count)],
+        available_comparison_markets,
+        default=default_comparison,
         key="compare_markets",
     )
+
 
     if len(comparison_markets) < 2:
 
@@ -1018,51 +1245,59 @@ with compare:
             filtered["market_name"].isin(comparison_markets)
         ].copy()
 
+
         comparison_metric = st.selectbox(
             "Comparison metric",
             [
                 "Average price",
                 "Median price",
                 "Price standard deviation",
-                "Average quantity"
+                "Average quantity",
             ],
+            key="comparison_metric",
         )
+
 
         if comparison_metric == "Average price":
 
-            summary = comp.groupby(
-                "market_name",
-                as_index=False
-            )[price_col].mean()
+            summary = (
+                comp.groupby("market_name", as_index=False)[price_col]
+                .mean()
+            )
 
             value_col = price_col
+
 
         elif comparison_metric == "Median price":
 
-            summary = comp.groupby(
-                "market_name",
-                as_index=False
-            )[price_col].median()
+            summary = (
+                comp.groupby("market_name", as_index=False)[price_col]
+                .median()
+            )
 
             value_col = price_col
+
 
         elif comparison_metric == "Price standard deviation":
 
-            summary = comp.groupby(
-                "market_name",
-                as_index=False
-            )[price_col].std().fillna(0)
+            summary = (
+                comp.groupby("market_name", as_index=False)[price_col]
+                .std()
+                .fillna(0)
+            )
 
             value_col = price_col
 
+
         elif quantity_available:
 
-            summary = comp.groupby(
-                "market_name",
-                as_index=False
-            )["quantity"].mean()
+            summary = (
+                comp.groupby("market_name", as_index=False)["quantity"]
+                .mean()
+            )
 
             value_col = "quantity"
+
 
         else:
 
@@ -1072,6 +1307,7 @@ with compare:
             st.warning(
                 "Quantity is not available in this dataset."
             )
+
 
         if not summary.empty:
 
@@ -1084,31 +1320,69 @@ with compare:
                 text_auto=".2f",
                 color_continuous_scale=[
                     "#dce8b8",
-                    "#2e6944"
+                    "#2e6944",
                 ],
                 labels={
                     value_col: comparison_metric,
-                    "market_name": ""
+                    "market_name": "",
                 },
             )
 
             fig.update_layout(
                 height=max(350, 55 * len(summary)),
-                coloraxis_showscale=False
+                coloraxis_showscale=False,
             )
 
             st.plotly_chart(
                 fig,
-                use_container_width=True
+                use_container_width=True,
             )
 
             st.dataframe(
                 summary.round(2),
                 use_container_width=True,
-                hide_index=True
+                hide_index=True,
             )
 
-        # PRICE VS QUANTITY
+
+        # MULTI-MARKET TREND
+
+        st.markdown(
+            "**Multi-market price trend comparison**"
+        )
+
+        trend_compare = (
+            comp.groupby(
+                ["date", "market_name"],
+                as_index=False,
+            )[price_col].mean()
+        )
+
+        trend_fig = px.line(
+            trend_compare,
+            x="date",
+            y=price_col,
+            color="market_name",
+            markers=False,
+            labels={
+                "date": "Date",
+                price_col: "Average price",
+                "market_name": "Market",
+            },
+        )
+
+        trend_fig.update_layout(
+            height=390,
+            hovermode="x unified",
+        )
+
+        st.plotly_chart(
+            trend_fig,
+            use_container_width=True,
+        )
+
+
+        # PRICE AND QUANTITY RELATIONSHIP
 
         st.markdown(
             "**Price vs quantity relationship**"
@@ -1129,7 +1403,7 @@ with compare:
                 opacity=.65,
                 labels={
                     "quantity": "Reported quantity",
-                    price_col: "Price"
+                    price_col: "Price",
                 },
             )
 
@@ -1137,8 +1411,9 @@ with compare:
 
             st.plotly_chart(
                 fig,
-                use_container_width=True
+                use_container_width=True,
             )
+
 
             if len(scatter) > 2:
 
@@ -1148,19 +1423,19 @@ with compare:
 
                 st.metric(
                     "Overall price–quantity correlation in selection",
-                    f"{corr:.3f}"
+                    f"{corr:.3f}",
                 )
 
         else:
 
             st.info(
-                "Quantity column is not available, "
-                "so the relationship chart cannot be displayed."
+                "Quantity is not available, so the relationship "
+                "chart cannot be displayed."
             )
 
 
 # ============================================================
-# TAB 4: RISK & STABILITY
+# RISK & STABILITY
 # ============================================================
 
 with risk:
@@ -1169,17 +1444,16 @@ with risk:
         '<div class="section-title">'
         'Historical price risk and stability'
         '</div>',
-        unsafe_allow_html=True
+        unsafe_allow_html=True,
     )
 
     st.caption(
-        "Volatility is calculated from selected historical "
+        "Volatility is calculated from the selected historical "
         "records; it is not a forecast."
     )
 
-    risk_table = filtered.groupby(
-        "market_name"
-    ).agg(
+
+    risk_table = filtered.groupby("market_name").agg(
         Average_Price=(price_col, "mean"),
         Price_Std=(price_col, "std"),
         Minimum_Price=(price_col, "min"),
@@ -1187,9 +1461,11 @@ with risk:
         Observations=(price_col, "count"),
     ).reset_index()
 
+
     risk_table["Price_Std"] = (
         risk_table["Price_Std"].fillna(0)
     )
+
 
     risk_table["CV_Percentage"] = np.where(
         risk_table["Average_Price"] != 0,
@@ -1201,29 +1477,35 @@ with risk:
         np.nan,
     )
 
+
     risk_table = risk_table.sort_values(
         "CV_Percentage",
-        na_position="last"
+        na_position="last",
     )
+
 
     valid_risk = risk_table.dropna(
         subset=["CV_Percentage"]
     )
 
+
     if valid_risk.empty:
 
-        st.warning(
-            "Not enough price data to calculate market variability."
+        st.info(
+            "Not enough price variation data to calculate market stability."
         )
 
     else:
 
         low_cv_market = valid_risk.iloc[0]["market_name"]
 
-        high_cv_market = valid_risk.sort_values(
-            "CV_Percentage",
-            ascending=False
-        ).iloc[0]["market_name"]
+        high_cv_market = (
+            valid_risk.sort_values(
+                "CV_Percentage",
+                ascending=False,
+            ).iloc[0]["market_name"]
+        )
+
 
         r1, r2, r3 = st.columns(3)
 
@@ -1232,7 +1514,7 @@ with risk:
             kpi(
                 "Lowest variability",
                 low_cv_market,
-                "Lowest CV in selected data"
+                "Lowest CV in selected data",
             )
 
         with r2:
@@ -1240,7 +1522,7 @@ with risk:
             kpi(
                 "Highest variability",
                 high_cv_market,
-                "Highest CV in selected data"
+                "Highest CV in selected data",
             )
 
         with r3:
@@ -1248,16 +1530,14 @@ with risk:
             kpi(
                 "Markets assessed",
                 str(len(risk_table)),
-                "Historical comparison"
+                "Historical comparison",
             )
 
-        # VARIABILITY CHART
+
+        # VOLATILITY CHART
 
         fig = px.bar(
-            valid_risk.sort_values(
-                "CV_Percentage",
-                ascending=True
-            ),
+            valid_risk.sort_values("CV_Percentage"),
             x="CV_Percentage",
             y="market_name",
             orientation="h",
@@ -1266,29 +1546,28 @@ with risk:
             color_continuous_scale=[
                 "#b8d58a",
                 "#e3a33b",
-                "#a84235"
+                "#a84235",
             ],
             labels={
                 "CV_Percentage": "Coefficient of variation (%)",
-                "market_name": ""
+                "market_name": "",
             },
         )
 
         fig.update_layout(
             height=max(380, 38 * len(valid_risk)),
-            coloraxis_showscale=False
+            coloraxis_showscale=False,
         )
 
         st.plotly_chart(
             fig,
-            use_container_width=True
+            use_container_width=True,
         )
 
-        # RISK VS PRICE
 
-        st.markdown(
-            "**Risk-return style view**"
-        )
+        # RISK RETURN VIEW
+
+        st.markdown("**Risk-return style view**")
 
         fig = px.scatter(
             valid_risk,
@@ -1301,7 +1580,7 @@ with risk:
             color_continuous_scale="YlGn",
             labels={
                 "CV_Percentage": "Price variability (CV %)",
-                "Average_Price": "Average price"
+                "Average_Price": "Average price",
             },
         )
 
@@ -1311,19 +1590,73 @@ with risk:
 
         fig.update_layout(
             height=440,
-            coloraxis_showscale=False
+            coloraxis_showscale=False,
         )
 
         st.plotly_chart(
             fig,
-            use_container_width=True
+            use_container_width=True,
         )
+
+
+    # MONTHLY HEATMAP
+
+    st.markdown("**Monthly price pattern heatmap**")
+
+    heat = filtered.copy()
+
+    heat["month_name"] = (
+        heat["date"].dt.month_name().str[:3]
+    )
+
+    month_order = [
+        "Jan", "Feb", "Mar", "Apr",
+        "May", "Jun", "Jul", "Aug",
+        "Sep", "Oct", "Nov", "Dec",
+    ]
+
+    heat["month_name"] = pd.Categorical(
+        heat["month_name"],
+        categories=month_order,
+        ordered=True,
+    )
+
+
+    heat_data = heat.pivot_table(
+        index="market_name",
+        columns="month_name",
+        values=price_col,
+        aggfunc="mean",
+        observed=False,
+    )
+
+
+    if not heat_data.empty:
+
+        heat_fig = px.imshow(
+            heat_data,
+            aspect="auto",
+            color_continuous_scale="YlGn",
+            labels={
+                "x": "Month",
+                "y": "Market",
+                "color": "Average price",
+            },
+        )
+
+        heat_fig.update_layout(
+            height=max(350, 32 * len(heat_data))
+        )
+
+        st.plotly_chart(
+            heat_fig,
+            use_container_width=True,
+        )
+
 
     # STABILITY TABLE
 
-    st.markdown(
-        "**Market stability table**"
-    )
+    st.markdown("**Market stability table**")
 
     st.dataframe(
         risk_table[
@@ -1334,12 +1667,13 @@ with risk:
                 "CV_Percentage",
                 "Minimum_Price",
                 "Maximum_Price",
-                "Observations"
+                "Observations",
             ]
         ].round(2),
         use_container_width=True,
         hide_index=True,
     )
+
 
     st.download_button(
         "Download risk analysis CSV",
@@ -1348,11 +1682,12 @@ with risk:
         ).encode("utf-8"),
         "market_risk_analysis.csv",
         "text/csv",
+        key="download_risk_csv",
     )
 
 
 # ============================================================
-# TAB 5: DATA EXPLORER
+# DATA EXPLORER
 # ============================================================
 
 with explorer:
@@ -1361,15 +1696,19 @@ with explorer:
         '<div class="section-title">'
         'Explore and export the data'
         '</div>',
-        unsafe_allow_html=True
+        unsafe_allow_html=True,
     )
+
 
     search_text = st.text_input(
         "Search market name",
-        placeholder="Type a market name..."
+        placeholder="Type a market name...",
+        key="explorer_search",
     )
 
+
     view = filtered.copy()
+
 
     if search_text:
 
@@ -1377,11 +1716,13 @@ with explorer:
             view["market_name"].str.contains(
                 search_text,
                 case=False,
-                na=False
+                na=False,
             )
         ]
 
+
     available_columns = view.columns.tolist()
+
 
     default_columns = [
         c for c in [
@@ -1391,16 +1732,19 @@ with explorer:
             "min_price",
             "max_price",
             "modal_price",
-            "quantity"
+            "quantity",
         ]
         if c in available_columns
     ]
+
 
     chosen_columns = st.multiselect(
         "Columns to display",
         available_columns,
         default=default_columns,
+        key="explorer_columns",
     )
+
 
     if not chosen_columns:
 
@@ -1413,12 +1757,13 @@ with explorer:
         st.dataframe(
             view[chosen_columns].sort_values(
                 "date",
-                ascending=False
+                ascending=False,
             ),
             use_container_width=True,
             height=440,
             hide_index=True,
         )
+
 
     # DOWNLOAD FILTERED DATA
 
@@ -1430,13 +1775,13 @@ with explorer:
         "tomato_market_filtered_data.csv",
         "text/csv",
         use_container_width=True,
+        key="download_filtered_data",
     )
+
 
     # DATA QUALITY
 
-    st.markdown(
-        "**Data quality snapshot**"
-    )
+    st.markdown("**Data quality snapshot**")
 
     q1, q2, q3 = st.columns(3)
 
@@ -1444,35 +1789,39 @@ with explorer:
 
         st.metric(
             "Rows in current view",
-            f"{len(view):,}"
+            f"{len(view):,}",
         )
 
     with q2:
 
         st.metric(
             "Columns in current view",
-            len(view.columns)
+            len(view.columns),
         )
 
     with q3:
 
         st.metric(
             "Missing cells",
-            f"{int(view.isna().sum().sum()):,}"
+            f"{int(view.isna().sum().sum()):,}",
         )
 
+
+    quality_table = pd.DataFrame({
+        "Column": view.columns,
+        "Missing values": [
+            int(view[c].isna().sum())
+            for c in view.columns
+        ],
+        "Data type": [
+            str(view[c].dtype)
+            for c in view.columns
+        ],
+    })
+
+
     st.dataframe(
-        pd.DataFrame({
-            "Column": view.columns,
-            "Missing values": [
-                int(view[c].isna().sum())
-                for c in view.columns
-            ],
-            "Data type": [
-                str(view[c].dtype)
-                for c in view.columns
-            ],
-        }),
+        quality_table,
         use_container_width=True,
         hide_index=True,
     )
@@ -1485,8 +1834,8 @@ with explorer:
 st.divider()
 
 st.caption(
-    "Agricultural Market Intelligence · "
-    "Tomato · Coimbatore, Tamil Nadu"
+    "Agricultural Market Intelligence · Tomato · "
+    "Coimbatore, Tamil Nadu"
 )
 
 st.warning(
