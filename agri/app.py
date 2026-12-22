@@ -546,31 +546,43 @@ if filtered.empty:
 
 # SIDEBAR DATASET INFORMATION
 
-st.sidebar.markdown("### 📊 Dataset Information")
 
-st.sidebar.metric(
-    "Original Records",
-    f"{len(df):,}",
-)
+st.sidebar.markdown("""
+<style>
+[data-testid="stSidebar"] .dataset-card {
+    background-color: #174b35;
+    color: #ffffff;
+    padding: 18px;
+    border-radius: 12px;
+    margin-bottom: 15px;
+}
 
-st.sidebar.metric(
-    "Filtered Records",
-    f"{len(filtered):,}",
-)
+[data-testid="stSidebar"] .dataset-card * {
+    color: #ffffff !important;
+}
 
-st.sidebar.metric(
-    "Selected Markets",
-    filtered["market_name"].nunique(),
+[data-testid="stSidebar"] .dataset-card hr {
+    border-color: #ffffff;
+}
+</style>
+""", unsafe_allow_html=True)
+
+st.sidebar.markdown("""
+<div class="dataset-card">
+    <h3>📊 Dataset Information</h3>
+</div>
+""", unsafe_allow_html=True)
+
+st.sidebar.metric("Original Records", f"{len(df):,}")
+st.sidebar.metric("Filtered Records", f"{len(filtered):,}")
+st.sidebar.metric("Selected Markets", filtered["market_name"].nunique())
+
+st.sidebar.caption(
+    f"Dataset coverage: {date_min:%d %b %Y} – {date_max:%d %b %Y}"
 )
 
 st.sidebar.caption(
-    f"Dataset coverage: {date_min:%d %b %Y} – "
-    f"{date_max:%d %b %Y}"
-)
-
-st.sidebar.caption(
-    f"Selected period: {date_start:%d %b %Y} – "
-    f"{date_end:%d %b %Y}"
+    f"Selected period: {date_start:%d %b %Y} – {date_end:%d %b %Y}"
 )
 
 st.sidebar.divider()
@@ -583,13 +595,11 @@ st.sidebar.caption(
 )
 
 if TOMATO_IMAGE.exists():
-
     st.sidebar.image(
         str(TOMATO_IMAGE),
         use_container_width=True,
         caption="Tomato market analytics",
     )
-
 
 # ============================================================
 # SUMMARY VALUES
