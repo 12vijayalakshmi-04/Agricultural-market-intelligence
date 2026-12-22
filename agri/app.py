@@ -248,6 +248,24 @@ div.stButton > button {
     padding: 15px;
 }
 
+/* LIGHT GREEN SIDEBAR */
+
+[data-testid="stSidebar"] {
+    background-color: #e8f2df !important;
+}
+
+/* Sidebar text */
+[data-testid="stSidebar"] * {
+    color: #174b35 !important;
+}
+
+/* Input fields */
+[data-testid="stSidebar"] input,
+[data-testid="stSidebar"] select {
+    background-color: #ffffff !important;
+    color: #174b35 !important;
+}
+
 </style>
 """, unsafe_allow_html=True)
 
