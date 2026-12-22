@@ -610,7 +610,6 @@ print("Updated project ZIP:", output)
 
 from google.colab import files
 files.download(str(output))
-'''
 
 # Write the cell's intended Python source to a file for easy recovery
 print("Paste the complete app code into your Colab cell and run it.")
