@@ -624,7 +624,7 @@ st.sidebar.markdown("""
 <style>
 [data-testid="stSidebar"] .dataset-card {
     background-color: #174b35;
-    color: #ffffff;
+    color:  white !important;
     padding: 18px;
     border-radius: 12px;
     margin-bottom: 15px;
