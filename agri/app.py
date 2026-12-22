@@ -99,8 +99,8 @@ st.markdown("""
 
 .sidebar-brand h2 {
     color: #FFFFFF !important;
-    font-size: 1.80rem !important;
-    font-weight: 900 !important;
+    font-size: 2.0rem !important;
+    font-weight: 1000 !important;
     margin: 0;
 }
 
@@ -173,7 +173,7 @@ st.markdown("""
 .section-title {
     font-size: 1.15rem;
     font-weight: 750;
-    color: #1b4934;
+    color: #ffffff;
     padding: .25rem 0 .4rem 0;
 }
 
@@ -272,8 +272,8 @@ div.stButton > button {
 }
 [data-testid="stSidebar"] .dataset-heading {
     color: #FFFFFF !important;
-    font-size: 1.45rem !important;
-    font-weight: 900 !important;
+    font-size: 1.95rem !important;
+    font-weight: 1000 !important;
 }
 </style>
 """, unsafe_allow_html=True)
