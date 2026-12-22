@@ -1,50 +1,29 @@
 
 from pathlib import Path
-import zipfile
-import os
 
-APP = Path("/content/Agriculture_Market_Intelligence_App")
-DATA = APP / "data"
-DATA.mkdir(parents=True, exist_ok=True)
-
-code = r'''
 import streamlit as st
 import pandas as pd
-import numpy as np
 import plotly.express as px
 import plotly.graph_objects as go
-from pathlib import Path
+
 
 # --------------------------------------------------
-# PAGE CONFIGURATION
+# 1. PAGE CONFIGURATION
 # --------------------------------------------------
+
 st.set_page_config(
-    page_title="Agri Market Intelligence",
-    page_icon="📊",
+    page_title="Agricultural Market Intelligence",
+    page_icon="🌾",
     layout="wide",
     initial_sidebar_state="expanded"
 )
 
-st.markdown("""
-<style>
-.block-container {padding-top: 1.5rem; padding-bottom: 2rem;}
-[data-testid="stMetric"] {
-    background: #f1f5f9;
-    padding: 18px;
-    border-radius: 12px;
-    border: 1px solid #dbe3ec;
-}
-section[data-testid="stSidebar"] {
-    background: #f8fafc;
-}
-h1, h2, h3 {color: #17324d;}
-</style>
-""", unsafe_allow_html=True)
+BASE_DIR = Path(__file__).resolve().parent
+DATA_DIR = BASE_DIR / "data"
 
-ROOT = Path(__file__).parent
-DATA = ROOT / "data"
+DATA_FILE = DATA_DIR / "cleaned_tomato_data.csv"
 
-MARKETS = {
+MARKET_NAMES = {
     1102: "Udumalpet",
     10146: "RS Puram",
     10147: "Singanallur",
@@ -61,555 +40,661 @@ MARKETS = {
     10326: "Kangayam Uzhavar Sandhai"
 }
 
+
 # --------------------------------------------------
-# DATA LOADING
+# 2. LOAD DATA
 # --------------------------------------------------
+
 @st.cache_data
-def load_data():
-    df = pd.read_csv(DATA / "cleaned_tomato_data.csv")
-    ranking = pd.read_csv(DATA / "market_performance_ranking.csv")
-    monthly = pd.read_csv(DATA / "monthly_analysis.csv")
-    coverage = pd.read_csv(DATA / "monthly_data_coverage.csv")
+def load_data(file_path):
+    df = pd.read_csv(file_path)
 
-    df.columns = df.columns.str.strip()
-    ranking.columns = ranking.columns.str.strip()
-    monthly.columns = monthly.columns.str.strip()
-    coverage.columns = coverage.columns.str.strip()
-
-    df["date"] = pd.to_datetime(df["date"], errors="coerce")
-    df = df.dropna(subset=["date"])
-
-    df["market_id"] = pd.to_numeric(df["market_id"], errors="coerce")
-    df = df.dropna(subset=["market_id"])
-    df["market_id"] = df["market_id"].astype(int)
-    df["Market_Name"] = df["market_id"].map(MARKETS).fillna(
-        df["market_id"].astype(str)
+    df.columns = (
+        df.columns.astype(str)
+        .str.strip()
+        .str.lower()
+        .str.replace(" ", "_")
     )
 
-    return df, ranking, monthly, coverage
+    # Handle common alternative column names
+    aliases = {
+        "modalprice": "modal_price",
+        "modal_rate": "modal_price",
+        "minprice": "min_price",
+        "minimum_price": "min_price",
+        "maxprice": "max_price",
+        "maximum_price": "max_price",
+        "market": "market_id",
+        "marketid": "market_id",
+        "quantity_arrivals": "quantity",
+        "arrival_quantity": "quantity",
+        "arrival": "quantity",
+        "arrival_qty": "quantity",
+        "reported_date": "date"
+    }
+
+    for old_name, new_name in aliases.items():
+        if old_name in df.columns and new_name not in df.columns:
+            df = df.rename(columns={old_name: new_name})
+
+    required = ["date", "market_id", "modal_price"]
+
+    missing = [col for col in required if col not in df.columns]
+
+    if missing:
+        raise ValueError(
+            "Required columns missing: " + ", ".join(missing)
+        )
+
+    df["date"] = pd.to_datetime(df["date"], errors="coerce")
+
+    df["market_id"] = pd.to_numeric(
+        df["market_id"], errors="coerce"
+    )
+
+    for col in ["modal_price", "min_price", "max_price", "quantity"]:
+        if col in df.columns:
+            df[col] = pd.to_numeric(df[col], errors="coerce")
+
+    df = df.dropna(
+        subset=["date", "market_id", "modal_price"]
+    ).copy()
+
+    df["market_id"] = df["market_id"].astype(int)
+
+    df["market_name"] = df["market_id"].map(MARKET_NAMES)
+
+    df["market_name"] = df["market_name"].fillna(
+        "Market " + df["market_id"].astype(str)
+    )
+
+    df = df.sort_values("date").reset_index(drop=True)
+
+    return df
+
+
+# --------------------------------------------------
+# 3. CHECK FILE AND LOAD
+# --------------------------------------------------
+
+st.title("🌾 Agricultural Market Intelligence")
+st.caption(
+    "Tomato Market Analysis | Coimbatore District | Tamil Nadu"
+)
+
+if not DATA_DIR.exists():
+    st.error(
+        "Data folder not found. Create a folder named 'data' "
+        "inside the 'agri' folder and upload the CSV file."
+    )
+    st.code(
+        "agricultural-market-intelligence/\n"
+        "├── agri/\n"
+        "│   ├── app.py\n"
+        "│   └── data/\n"
+        "│       └── cleaned_tomato_data.csv\n"
+        "└── requirements.txt"
+    )
+    st.stop()
+
+if not DATA_FILE.exists():
+    st.error(
+        "cleaned_tomato_data.csv was not found inside agri/data."
+    )
+    st.info(
+        "Please upload cleaned_tomato_data.csv into the data folder."
+    )
+    st.stop()
 
 try:
-    df, ranking, monthly, coverage = load_data()
-except Exception as e:
-    st.error(f"Unable to load project data: {e}")
+    df = load_data(DATA_FILE)
+except Exception as error:
+    st.error("Unable to load the dataset.")
+    st.exception(error)
     st.stop()
 
-PRICE = "modal_price"
-QUANTITY = "quantity"
-
-if PRICE not in df.columns or QUANTITY not in df.columns:
-    st.error("Required modal_price or quantity column is missing.")
-    st.write(list(df.columns))
+if df.empty:
+    st.error("The dataset is empty. Please check the CSV file.")
     st.stop()
 
-# --------------------------------------------------
-# HEADER
-# --------------------------------------------------
-st.title("AGRICULTURAL MARKET INTELLIGENCE")
-st.markdown(
-    "### Tomato Market Analytics & Farmer Decision Support"
-)
-st.caption(
-    "COIMBATORE DISTRICT | TAMIL NADU | DATA ANALYTICS PROJECT"
-)
-st.divider()
 
 # --------------------------------------------------
-# SIDEBAR FILTERS
+# 4. SIDEBAR FILTERS
 # --------------------------------------------------
-st.sidebar.title("CONTROL PANEL")
-st.sidebar.caption("Customize your market analysis")
 
-available_markets = sorted(df["Market_Name"].unique())
-
-selected_markets = st.sidebar.multiselect(
-    "Select Markets",
-    available_markets,
-    default=available_markets
-)
+st.sidebar.title("Dashboard Controls")
 
 min_date = df["date"].min().date()
 max_date = df["date"].max().date()
 
-date_selection = st.sidebar.date_input(
+date_range = st.sidebar.date_input(
     "Select Date Range",
     value=(min_date, max_date),
     min_value=min_date,
     max_value=max_date
 )
 
-if len(date_selection) != 2:
-    st.info("Please select both start and end dates.")
-    st.stop()
+if isinstance(date_range, (tuple, list)) and len(date_range) == 2:
+    start_date, end_date = date_range
+else:
+    start_date, end_date = min_date, max_date
 
-start_date, end_date = date_selection
+market_options = sorted(df["market_name"].unique().tolist())
 
-if start_date > end_date:
-    st.error("Start date must be before end date.")
-    st.stop()
-
-price_min = float(df[PRICE].min())
-price_max = float(df[PRICE].max())
-
-price_selection = st.sidebar.slider(
-    "Modal Price Range",
-    min_value=price_min,
-    max_value=price_max,
-    value=(price_min, price_max)
+selected_markets = st.sidebar.multiselect(
+    "Select Markets",
+    options=market_options,
+    default=market_options
 )
 
-st.sidebar.divider()
-st.sidebar.caption("Agricultural Market Intelligence | 2026")
+if not selected_markets:
+    st.warning("Please select at least one market.")
+    st.stop()
 
-filtered = df[
-    (df["Market_Name"].isin(selected_markets)) &
-    (df["date"].dt.date >= start_date) &
-    (df["date"].dt.date <= end_date) &
-    (df[PRICE].between(price_selection[0], price_selection[1]))
+filtered_df = df[
+    (df["date"].dt.date >= start_date)
+    & (df["date"].dt.date <= end_date)
+    & (df["market_name"].isin(selected_markets))
 ].copy()
 
-if filtered.empty:
-    st.warning("No records match your selected filters.")
+if filtered_df.empty:
+    st.warning("No records available for the selected filters.")
     st.stop()
 
+st.sidebar.divider()
+
+st.sidebar.caption("Project Dataset")
+st.sidebar.write("Commodity: Tomato")
+st.sidebar.write("District: Coimbatore")
+st.sidebar.write("Markets: 14")
+
+
 # --------------------------------------------------
-# KPI CARDS
+# 5. KPI CALCULATIONS
 # --------------------------------------------------
-st.subheader("Market Overview")
 
-average_price = filtered[PRICE].mean()
-highest_price = filtered[PRICE].max()
-lowest_price = filtered[PRICE].min()
-average_quantity = filtered[QUANTITY].mean()
+total_records = len(filtered_df)
+total_markets = filtered_df["market_name"].nunique()
+average_price = filtered_df["modal_price"].mean()
+highest_price = filtered_df["modal_price"].max()
+lowest_price = filtered_df["modal_price"].min()
 
-k1, k2, k3, k4 = st.columns(4)
+if "quantity" in filtered_df.columns:
+    average_quantity = filtered_df["quantity"].mean()
+else:
+    average_quantity = None
 
-k1.metric("Total Records", f"{len(filtered):,}")
-k2.metric("Markets Selected", f"{filtered['Market_Name'].nunique()}")
-k3.metric("Average Modal Price", f"₹{average_price:,.2f}")
-k4.metric("Average Reported Quantity", f"{average_quantity:,.2f}")
 
-st.caption(
-    f"Selected period: {start_date} to {end_date} | "
-    f"Selected markets: {filtered['Market_Name'].nunique()}"
+# --------------------------------------------------
+# 6. OVERVIEW
+# --------------------------------------------------
+
+tab1, tab2, tab3, tab4, tab5 = st.tabs(
+    [
+        "Overview",
+        "Price Explorer",
+        "Market Comparison",
+        "Risk Analysis",
+        "Data Explorer"
+    ]
 )
 
-# --------------------------------------------------
-# TABS
-# --------------------------------------------------
-tab1, tab2, tab3, tab4, tab5 = st.tabs([
-    "Overview",
-    "Price Explorer",
-    "Market Comparison",
-    "Risk Analysis",
-    "Data Explorer"
-])
 
-# --------------------------------------------------
-# TAB 1: OVERVIEW
-# --------------------------------------------------
 with tab1:
-    st.subheader("Market Performance Overview")
 
-    left, right = st.columns(2)
+    st.subheader("Market Overview")
 
-    with left:
-        daily = (
-            filtered.groupby("date", as_index=False)[PRICE]
-            .mean()
-            .sort_values("date")
-        )
+    c1, c2, c3, c4 = st.columns(4)
 
-        fig = px.line(
-            daily,
-            x="date",
-            y=PRICE,
-            markers=True,
-            title="Daily Average Modal Price"
-        )
-        fig.update_layout(
-            template="plotly_white",
-            hovermode="x unified",
-            xaxis_title="Date",
-            yaxis_title="Modal Price (API-reported value)"
-        )
-        st.plotly_chart(fig, use_container_width=True)
+    c1.metric("Total Records", f"{total_records:,}")
+    c2.metric("Markets Analysed", total_markets)
+    c3.metric("Average Modal Price", f"₹{average_price:,.2f}")
+    c4.metric("Highest Modal Price", f"₹{highest_price:,.2f}")
 
-    with right:
-        market_avg = (
-            filtered.groupby("Market_Name", as_index=False)[PRICE]
-            .mean()
-            .sort_values(PRICE, ascending=False)
-        )
+    c5, c6, c7 = st.columns(3)
 
-        fig = px.bar(
-            market_avg,
-            x="Market_Name",
-            y=PRICE,
-            color=PRICE,
-            title="Average Price by Market",
-            hover_data={PRICE:":.2f"}
-        )
-        fig.update_layout(
-            template="plotly_white",
-            xaxis_tickangle=-45,
-            xaxis_title="Market",
-            yaxis_title="Average Modal Price"
-        )
-        st.plotly_chart(fig, use_container_width=True)
+    c5.metric("Lowest Modal Price", f"₹{lowest_price:,.2f}")
 
-    st.subheader("Monthly Price and Quantity")
+    if average_quantity is not None:
+        c6.metric("Average Reported Quantity", f"{average_quantity:,.2f}")
+    else:
+        c6.metric("Average Reported Quantity", "Not available")
 
-    monthly_view = (
-        filtered.assign(Month=filtered["date"].dt.to_period("M").astype(str))
-        .groupby("Month", as_index=False)
-        .agg(
-            Average_Price=(PRICE, "mean"),
-            Average_Quantity=(QUANTITY, "mean"),
-            Records=(PRICE, "count")
-        )
+    c7.metric(
+        "Date Coverage",
+        f"{filtered_df['date'].min():%d-%b-%Y} to "
+        f"{filtered_df['date'].max():%d-%b-%Y}"
+    )
+
+    st.divider()
+
+    st.subheader("Overall Price Trend")
+
+    daily_price = (
+        filtered_df.groupby("date", as_index=False)
+        ["modal_price"].mean()
     )
 
     fig = px.line(
-        monthly_view,
-        x="Month",
-        y="Average_Price",
+        daily_price,
+        x="date",
+        y="modal_price",
         markers=True,
-        title="Monthly Average Modal Price"
+        title="Average Daily Modal Price"
     )
-    fig.update_layout(template="plotly_white")
+
+    fig.update_layout(
+        xaxis_title="Date",
+        yaxis_title="Modal Price (API reported)",
+        hovermode="x unified"
+    )
+
     st.plotly_chart(fig, use_container_width=True)
 
-    st.dataframe(monthly_view, use_container_width=True, hide_index=True)
+    st.subheader("Market-wise Average Modal Price")
+
+    market_summary = (
+        filtered_df.groupby("market_name", as_index=False)
+        ["modal_price"].mean()
+        .sort_values("modal_price", ascending=False)
+    )
+
+    fig = px.bar(
+        market_summary,
+        x="market_name",
+        y="modal_price",
+        color="modal_price",
+        title="Average Modal Price by Market",
+        text_auto=".2f"
+    )
+
+    fig.update_layout(
+        xaxis_title="Market",
+        yaxis_title="Average Modal Price",
+        xaxis_tickangle=-45
+    )
+
+    st.plotly_chart(fig, use_container_width=True)
+
 
 # --------------------------------------------------
-# TAB 2: PRICE EXPLORER
+# 7. PRICE EXPLORER
 # --------------------------------------------------
+
 with tab2:
+
     st.subheader("Interactive Price Explorer")
 
-    c1, c2, c3 = st.columns(3)
+    chart_market = st.selectbox(
+        "Choose Market",
+        sorted(filtered_df["market_name"].unique()),
+        key="price_market"
+    )
 
-    with c1:
-        interval = st.selectbox(
-            "Time Interval",
-            ["Daily", "Weekly", "Monthly"]
-        )
+    chart_type = st.selectbox(
+        "Choose Chart Type",
+        ["Line Chart", "Area Chart", "Bar Chart"],
+        key="price_chart_type"
+    )
 
-    with c2:
-        chart_style = st.selectbox(
-            "Chart Type",
-            ["Line", "Bar", "Area"]
-        )
+    trend_data = filtered_df[
+        filtered_df["market_name"] == chart_market
+    ].copy()
 
-    with c3:
-        show_average = st.checkbox(
-            "Show Moving Average",
-            value=True
-        )
+    trend_data = (
+        trend_data.groupby("date", as_index=False)
+        ["modal_price"].mean()
+        .sort_values("date")
+    )
 
-    freq = {"Daily":"D", "Weekly":"W", "Monthly":"ME"}[interval]
+    moving_average = st.slider(
+        "Moving Average Window (Days)",
+        min_value=1,
+        max_value=30,
+        value=7
+    )
 
-    trend = (
-        filtered.set_index("date")
-        .groupby("Market_Name")[PRICE]
-        .resample(freq)
+    trend_data["moving_average"] = (
+        trend_data["modal_price"]
+        .rolling(window=moving_average, min_periods=1)
         .mean()
-        .reset_index()
-        .rename(columns={PRICE:"Average_Price"})
     )
 
-    trend["Moving_Average"] = (
-        trend.groupby("Market_Name")["Average_Price"]
-        .transform(lambda x: x.rolling(7, min_periods=1).mean())
-    )
+    if chart_type == "Line Chart":
 
-    if chart_style == "Bar":
-        fig = px.bar(
-            trend, x="date", y="Average_Price",
-            color="Market_Name", barmode="group"
-        )
-    elif chart_style == "Area":
-        fig = px.area(
-            trend, x="date", y="Average_Price",
-            color="Market_Name"
-        )
-    else:
-        fig = px.line(
-            trend, x="date", y="Average_Price",
-            color="Market_Name", markers=True
-        )
+        fig = go.Figure()
 
-    if show_average and chart_style == "Line":
-        for market in trend["Market_Name"].unique():
-            sub = trend[trend["Market_Name"] == market]
-            fig.add_trace(go.Scatter(
-                x=sub["date"],
-                y=sub["Moving_Average"],
+        fig.add_trace(
+            go.Scatter(
+                x=trend_data["date"],
+                y=trend_data["modal_price"],
                 mode="lines",
-                name=f"{market} - Moving Average",
-                line=dict(dash="dash")
-            ))
-
-    fig.update_layout(
-        template="plotly_white",
-        hovermode="x unified",
-        title=f"{interval} Price Explorer"
-    )
-    st.plotly_chart(fig, use_container_width=True)
-
-    st.subheader("Price Distribution")
-
-    fig = px.box(
-        filtered,
-        x="Market_Name",
-        y=PRICE,
-        color="Market_Name",
-        points="outliers",
-        title="Market-wise Price Distribution"
-    )
-    fig.update_layout(
-        template="plotly_white",
-        xaxis_tickangle=-40,
-        showlegend=False
-    )
-    st.plotly_chart(fig, use_container_width=True)
-
-# --------------------------------------------------
-# TAB 3: MARKET COMPARISON
-# --------------------------------------------------
-with tab3:
-    st.subheader("Compare Markets")
-
-    compare = st.multiselect(
-        "Choose markets for comparison (2 to 5)",
-        available_markets,
-        default=available_markets[:min(3, len(available_markets))],
-        max_selections=5
-    )
-
-    if len(compare) >= 2:
-        compare_df = filtered[
-            filtered["Market_Name"].isin(compare)
-        ]
-
-        comparison = (
-            compare_df.groupby("Market_Name", as_index=False)
-            .agg(
-                Average_Price=(PRICE, "mean"),
-                Minimum_Price=(PRICE, "min"),
-                Maximum_Price=(PRICE, "max"),
-                Average_Quantity=(QUANTITY, "mean"),
-                Records=(PRICE, "count")
+                name="Modal Price"
             )
         )
 
-        fig = px.bar(
-            comparison,
-            x="Market_Name",
-            y="Average_Price",
-            color="Market_Name",
-            title="Average Price Comparison",
-            hover_data=["Minimum_Price","Maximum_Price","Records"]
+        fig.add_trace(
+            go.Scatter(
+                x=trend_data["date"],
+                y=trend_data["moving_average"],
+                mode="lines",
+                name=f"{moving_average}-Record Moving Average"
+            )
         )
-        fig.update_layout(template="plotly_white")
-        st.plotly_chart(fig, use_container_width=True)
 
-        fig = px.line(
-            compare_df,
+    elif chart_type == "Area Chart":
+
+        fig = px.area(
+            trend_data,
             x="date",
-            y=PRICE,
-            color="Market_Name",
-            title="Historical Price Comparison"
+            y="modal_price",
+            title="Modal Price Area Trend"
         )
-        fig.update_layout(
-            template="plotly_white",
-            hovermode="x unified"
-        )
-        st.plotly_chart(fig, use_container_width=True)
 
-        st.dataframe(
-            comparison,
-            use_container_width=True,
-            hide_index=True
-        )
     else:
-        st.info("Select at least two markets to compare.")
+
+        fig = px.bar(
+            trend_data,
+            x="date",
+            y="modal_price",
+            title="Daily Modal Price"
+        )
+
+    fig.update_layout(
+        xaxis_title="Date",
+        yaxis_title="Modal Price (API reported)",
+        hovermode="x unified"
+    )
+
+    st.plotly_chart(fig, use_container_width=True)
+
+    st.subheader("Price Statistics")
+
+    st.dataframe(
+        trend_data["modal_price"].describe().to_frame(
+            name="Modal Price"
+        ).round(2),
+        use_container_width=True
+    )
+
 
 # --------------------------------------------------
-# TAB 4: RISK ANALYSIS
+# 8. MARKET COMPARISON
 # --------------------------------------------------
+
+with tab3:
+
+    st.subheader("Compare Agricultural Markets")
+
+    comparison_markets = st.multiselect(
+        "Select Markets to Compare",
+        options=sorted(filtered_df["market_name"].unique()),
+        default=sorted(filtered_df["market_name"].unique())[:3],
+        key="comparison_markets"
+    )
+
+    if len(comparison_markets) < 2:
+
+        st.info("Select at least two markets for comparison.")
+
+    else:
+
+        comparison_df = filtered_df[
+            filtered_df["market_name"].isin(comparison_markets)
+        ]
+
+        comparison_type = st.radio(
+            "Comparison Metric",
+            ["Average Modal Price", "Price Volatility", "Average Quantity"],
+            horizontal=True
+        )
+
+        if comparison_type == "Average Modal Price":
+
+            comparison = (
+                comparison_df.groupby("market_name", as_index=False)
+                ["modal_price"].mean()
+            )
+
+            y_column = "modal_price"
+
+        elif comparison_type == "Price Volatility":
+
+            comparison = (
+                comparison_df.groupby("market_name")["modal_price"]
+                .std()
+                .reset_index(name="price_volatility")
+            )
+
+            y_column = "price_volatility"
+
+        else:
+
+            if "quantity" not in comparison_df.columns:
+
+                st.warning("Quantity data is not available.")
+                comparison = pd.DataFrame()
+                y_column = None
+
+            else:
+
+                comparison = (
+                    comparison_df.groupby("market_name", as_index=False)
+                    ["quantity"].mean()
+                )
+
+                y_column = "quantity"
+
+        if not comparison.empty and y_column:
+
+            fig = px.bar(
+                comparison,
+                x="market_name",
+                y=y_column,
+                color=y_column,
+                text_auto=".2f",
+                title=comparison_type + " by Market"
+            )
+
+            fig.update_layout(
+                xaxis_title="Market",
+                yaxis_title=comparison_type,
+                xaxis_tickangle=-45
+            )
+
+            st.plotly_chart(fig, use_container_width=True)
+
+            st.dataframe(
+                comparison.round(2),
+                use_container_width=True
+            )
+
+    st.divider()
+
+    st.subheader("Market Price Distribution")
+
+    fig = px.box(
+        filtered_df,
+        x="market_name",
+        y="modal_price",
+        color="market_name",
+        title="Price Distribution Across Markets"
+    )
+
+    fig.update_layout(
+        xaxis_title="Market",
+        yaxis_title="Modal Price",
+        showlegend=False,
+        xaxis_tickangle=-45
+    )
+
+    st.plotly_chart(fig, use_container_width=True)
+
+
+# --------------------------------------------------
+# 9. RISK ANALYSIS
+# --------------------------------------------------
+
 with tab4:
-    st.subheader("Market Risk & Price Stability")
+
+    st.subheader("Historical Price Risk Analysis")
 
     risk = (
-        filtered.groupby("Market_Name")[PRICE]
-        .agg(["mean","std","min","max","count"])
+        filtered_df.groupby("market_name")
+        .agg(
+            Average_Price=("modal_price", "mean"),
+            Price_Std=("modal_price", "std"),
+            Minimum_Price=("modal_price", "min"),
+            Maximum_Price=("modal_price", "max"),
+            Records=("modal_price", "count")
+        )
         .reset_index()
     )
 
-    risk["Volatility_CV"] = (
-        risk["std"] / risk["mean"] * 100
-    )
-    risk["Volatility_CV"] = risk["Volatility_CV"].replace(
-        [np.inf, -np.inf], np.nan
-    )
+    risk["Price_Std"] = risk["Price_Std"].fillna(0)
 
-    risk = risk.rename(columns={
-        "mean":"Average_Price",
-        "std":"Price_Std",
-        "min":"Minimum_Price",
-        "max":"Maximum_Price",
-        "count":"Records"
-    })
+    risk["CV_Percentage"] = (
+        risk["Price_Std"] / risk["Average_Price"]
+    ) * 100
 
-    risk["Stability_Rank"] = (
-        risk["Volatility_CV"].rank(method="min").astype("Int64")
+    risk = risk.sort_values("CV_Percentage")
+
+    st.markdown("**Coefficient of Variation (CV)**")
+
+    st.write(
+        "CV measures historical price variability relative to the "
+        "average price. A lower CV indicates lower historical variability."
     )
 
-    r1, r2 = st.columns(2)
+    fig = px.bar(
+        risk,
+        x="market_name",
+        y="CV_Percentage",
+        color="CV_Percentage",
+        text_auto=".2f",
+        title="Market-wise Price Volatility"
+    )
 
-    with r1:
-        fig = px.bar(
-            risk.sort_values("Volatility_CV"),
-            x="Market_Name",
-            y="Volatility_CV",
-            color="Volatility_CV",
-            title="Price Volatility by Market (CV %)"
-        )
-        fig.update_layout(
-            template="plotly_white",
-            xaxis_tickangle=-45
-        )
-        st.plotly_chart(fig, use_container_width=True)
+    fig.update_layout(
+        xaxis_title="Market",
+        yaxis_title="Coefficient of Variation (%)",
+        xaxis_tickangle=-45
+    )
 
-    with r2:
-        fig = px.scatter(
-            risk,
-            x="Volatility_CV",
-            y="Average_Price",
-            size="Records",
-            color="Market_Name",
-            hover_name="Market_Name",
-            title="Average Price vs Price Volatility"
-        )
-        fig.update_layout(template="plotly_white")
-        st.plotly_chart(fig, use_container_width=True)
+    st.plotly_chart(fig, use_container_width=True)
 
-    st.subheader("Stability Analysis Table")
+    st.subheader("Risk Ranking")
+
+    risk["Risk_Rank"] = (
+        risk["CV_Percentage"]
+        .rank(method="dense")
+        .astype(int)
+    )
+
     st.dataframe(
-        risk.sort_values("Volatility_CV"),
-        use_container_width=True,
-        hide_index=True
+        risk[
+            [
+                "Risk_Rank",
+                "market_name",
+                "Average_Price",
+                "Price_Std",
+                "CV_Percentage",
+                "Records"
+            ]
+        ].round(2),
+        use_container_width=True
     )
 
     st.caption(
-        "Lower CV indicates lower historical price variability in this dataset. "
-        "It does not guarantee future price stability."
+        "Rank 1 represents the lowest historical price variability "
+        "within the selected filters. This is not a guarantee of future prices."
     )
 
-    st.subheader("Original Market Performance Ranking")
-    st.dataframe(
-        ranking,
-        use_container_width=True,
-        hide_index=True
-    )
 
 # --------------------------------------------------
-# TAB 5: DATA EXPLORER
+# 10. DATA EXPLORER
 # --------------------------------------------------
+
 with tab5:
-    st.subheader("Explore Market Records")
 
-    search_market = st.selectbox(
-        "Focus on a market",
-        ["All Selected Markets"] + sorted(filtered["Market_Name"].unique())
+    st.subheader("Explore Market Dataset")
+
+    st.write(
+        "View the records based on the date and market filters "
+        "selected in the sidebar."
     )
 
-    data_view = filtered.copy()
+    search_market = st.text_input(
+        "Search Market Name",
+        placeholder="Enter market name..."
+    )
 
-    if search_market != "All Selected Markets":
-        data_view = data_view[
-            data_view["Market_Name"] == search_market
+    display_df = filtered_df.copy()
+
+    if search_market:
+
+        display_df = display_df[
+            display_df["market_name"].str.contains(
+                search_market,
+                case=False,
+                na=False
+            )
         ]
 
-    sort_order = st.radio(
-        "Sort records",
-        ["Latest First", "Oldest First"],
-        horizontal=True
-    )
-
-    data_view = data_view.sort_values(
-        "date",
-        ascending=(sort_order == "Oldest First")
-    )
-
-    st.write(f"Displaying {len(data_view):,} records")
+    st.write(f"Records displayed: {len(display_df):,}")
 
     st.dataframe(
-        data_view,
+        display_df,
         use_container_width=True,
-        hide_index=True
+        height=450
+    )
+
+    csv_data = display_df.to_csv(index=False).encode("utf-8")
+
+    st.download_button(
+        label="Download Filtered Dataset (CSV)",
+        data=csv_data,
+        file_name="filtered_tomato_market_data.csv",
+        mime="text/csv"
+    )
+
+    st.divider()
+
+    st.subheader("Dataset Information")
+
+    info1, info2, info3 = st.columns(3)
+
+    info1.metric("Rows", len(display_df))
+    info2.metric("Columns", len(display_df.columns))
+    info3.metric(
+        "Missing Values",
+        int(display_df.isna().sum().sum())
     )
 
     st.download_button(
-        "Download Filtered Dataset CSV",
-        data_view.to_csv(index=False).encode("utf-8"),
-        file_name="tomato_market_filtered_data.csv",
-        mime="text/csv",
-        use_container_width=True
+        label="Download Complete Dataset (CSV)",
+        data=df.to_csv(index=False).encode("utf-8"),
+        file_name="complete_tomato_market_data.csv",
+        mime="text/csv"
     )
 
-    st.download_button(
-        "Download Market Ranking CSV",
-        ranking.to_csv(index=False).encode("utf-8"),
-        file_name="market_performance_ranking.csv",
-        mime="text/csv",
-        use_container_width=True
-    )
-
-    st.subheader("Data Coverage")
-    st.dataframe(
-        coverage,
-        use_container_width=True,
-        hide_index=True
-    )
 
 # --------------------------------------------------
-# FOOTER
+# 11. FOOTER AND DATA DISCLAIMER
 # --------------------------------------------------
+
 st.divider()
-st.subheader("Data Interpretation & Limitations")
-st.write(
-    "This dashboard presents tomato market price and reported quantity "
-    "patterns based on the available Agmarknet dataset for 14 markets in "
-    "Coimbatore district. Rankings are analytical indicators, not guaranteed "
-    "selling-price or profit recommendations. Price and quantity units should "
-    "be validated against the original API documentation before operational "
-    "use. Monthly reporting coverage varies across the study period."
-)
 
 st.caption(
-    "Agricultural Market Intelligence | Data Analytics Portfolio Project"
+    "Agricultural Market Intelligence | Tomato Market Analysis | "
+    "Coimbatore, Tamil Nadu"
 )
-'''
 
-(APP / "app.py").write_text(code, encoding="utf-8")
-
-# ZIP updated project
-output = Path("/content/Agriculture_Market_Intelligence_Advanced.zip")
-
-with zipfile.ZipFile(output, "w", zipfile.ZIP_DEFLATED) as z:
-    for root, dirs, files in os.walk(APP):
-        for file in files:
-            path = Path(root) / file
-            z.write(path, path.relative_to(APP))
-
-print("SUCCESS: Advanced dashboard app.py created.")
-print("Updated project ZIP:", output)
-
-from google.colab import files
-files.download(str(output))
-
-# Write the cell's intended Python source to a file for easy recovery
-print("Paste the complete app code into your Colab cell and run it.")
+st.warning(
+    "Data note: Values are reported by the source dataset. "
+    "Price and quantity units should be verified from the source "
+    "documentation before operational or financial decisions. "
+    "Historical price stability does not guarantee future market "
+    "performance or farmer profitability. Data coverage may vary "
+    "across markets and dates."
+)
