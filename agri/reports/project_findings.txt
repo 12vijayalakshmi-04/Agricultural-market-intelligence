@@ -1,0 +1,55 @@
+
+AGRICULTURAL MARKET INTELLIGENCE
+Tomato Market Analytics – Coimbatore, Tamil Nadu
+
+PROJECT SUMMARY
+----------------
+This project analyzes tomato market prices and reported quantities across 14 markets in Coimbatore and Tiruppur districts, Tamil Nadu.
+
+DATASET OVERVIEW
+----------------
+Total cleaned records : 5,079
+Number of markets     : 14
+Start date            : 05 August 2024
+End date              : 30 October 2025
+Commodity             : Tomato
+
+KEY ANALYTICAL FINDINGS
+-----------------------
+1. Highest average modal price: Mettupalayam Uzhavar Sandhai (Rs. 2695.20)
+2. Lowest price variability: Sulur Uzhavar Sandhai (CV 40.07%)
+3. Highest reported total quantity: Tiruppur South Uzhavar Sandhai (4385.35)
+4. Highest monthly average price: 2024-10 (Rs. 4524.88)
+5. Lowest monthly average price: 2025-03 (Rs. 1248.40)
+6. Price-quantity correlation (Pearson): -0.1094
+
+METHODOLOGY
+-----------
+- Data collection using the CEDA Agmarknet API.
+- Data cleaning and preprocessing.
+- Price and quantity data integration.
+- Exploratory data analysis.
+- Market-wise and monthly comparisons.
+- Price variability analysis using CV.
+- Interactive dashboard development using Streamlit and Plotly.
+
+TECHNOLOGIES
+------------
+Python
+Pandas
+NumPy
+Plotly
+Streamlit
+
+LIMITATIONS
+-----------
+- Reporting coverage varies by market and month.
+- Source units should be verified before operational use.
+- Historical price stability does not guarantee future performance.
+- Transportation, storage and other farmer-specific costs are not included.
+
+CONCLUSION
+----------
+The project transforms historical agricultural market data into an interactive dashboard for exploring tomato price movements, comparing markets and examining historical price variability.
+
+The results are analytical insights and should not be treated as guaranteed farmer-profit or selling recommendations.
