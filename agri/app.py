@@ -103,10 +103,7 @@ with tabs[0]:
     if age > 3:
         st.error(t(f"⚠️ பழைய விலை. கடைசி தகவல் {last:%d-%m-%Y} ({age} நாட்களுக்கு முன்). இன்றைய விலையை சந்தையில் உறுதி செய்யுங்கள்.",
                    f"⚠️ Old prices. Last data {last:%d %b %Y} ({age} days ago). Confirm today's price at the market."))
-    unit = st.selectbox(t("தரவில் விலை அலகு", "Price unit in the data"),
-                        ["₹ / quintal (100 kg)", "₹ / kg"],
-                        index=0 if df["modal_price"].median() > 200 else 1)
-    latest["per_kg"] = latest["modal_price"] / (100 if "quintal" in unit else 1)
+    latest["per_kg"] = latest["modal_price"] / 100  # ₹/quintal -> ₹/kg
     name = st.selectbox(t("சந்தை", "Market"), sorted(latest["market_name"]))
     row = latest[latest["market_name"] == name].iloc[0]
     st.metric(t("கிலோ விலை (கடைசி பதிவு)", "Price per kg (last report)"), f"₹{row['per_kg']:,.2f}")
