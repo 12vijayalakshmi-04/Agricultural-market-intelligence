@@ -43,7 +43,8 @@ st.markdown(f"""<style>
 h1,h3,h4{{color:#14432a!important}}
 .hero{{background:{pic('tomato_farm.png')} right center/auto 100% no-repeat,#14532d;border-radius:16px;padding:38px 28px;margin:6px 0 14px}}
 .hero h2,.hero p{{color:#fff!important;margin:0;text-shadow:0 2px 8px #000}}
-.brand{{background:#14532d;border-radius:14px;padding:16px;font-size:1.4rem;font-weight:800}}
+.brand{{background:#14532d;border-radius:14px;padding:18px 12px;margin-bottom:28px;font-size:1.3rem;font-weight:800;text-align:center;line-height:1.5}}
+.brand small{{display:block;font-size:.95rem;font-weight:600;margin-top:4px}}
 .brand,.brand small{{color:#fff}}
 .stApp{{background:linear-gradient(180deg,#eef7e4,#fbfdf8 320px)}}
 .card{{display:flex;align-items:center;gap:12px;background:#fff;border:1px solid #e0ecd6;border-radius:14px;padding:14px;min-height:92px;margin-bottom:8px;box-shadow:0 4px 12px #14532d14;transition:.2s}}
