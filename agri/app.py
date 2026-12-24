@@ -3,6 +3,7 @@ from pathlib import Path
 
 import pandas as pd
 import plotly.express as px
+from plotly.subplots import make_subplots
 import streamlit as st
 
 st.set_page_config(page_title="Tomato Market", page_icon="🍅", layout="wide")
@@ -27,133 +28,143 @@ def load(path, changed):
 CSV = BASE / "data" / "cleaned_tomato_data.csv"
 df = load(CSV, CSV.stat().st_mtime)
 
-# ---------- Sidebar ----------
-lang = st.radio("Language", ["தமிழ்", "English"], horizontal=True, label_visibility="collapsed")
+last, first = df["date"].max(), df["date"].min()
+ASSETS = BASE / "assets"
+
+
+def pic(name):
+    f = ASSETS / name
+    return f"url(data:image/png;base64,{base64.b64encode(f.read_bytes()).decode()})" if f.exists() else "none"
+
+
+st.markdown(f"""<style>
+.stApp{{background:#f6faf2;color:#1f3327}} [data-testid="stSidebar"]{{background:#e8f3df}}
+.block-container{{padding-top:3rem}}
+h1,h3,h4{{color:#14432a!important}}
+.hero{{background:{pic('tomato_farm.png')} right center/auto 100% no-repeat,#14532d;border-radius:16px;padding:38px 28px;margin:6px 0 14px}}
+.hero h2,.hero p{{color:#fff!important;margin:0;text-shadow:0 2px 8px #000}}
+.brand{{background:#14532d;border-radius:14px;padding:16px;font-size:1.4rem;font-weight:800}}
+.brand,.brand small{{color:#fff}}
+.card{{background:#fff;border:1px solid #dbe8d0;border-radius:14px;padding:14px;margin-bottom:10px;box-shadow:0 3px 10px #0000000f;transition:.2s}}
+.card:hover{{transform:translateY(-4px);box-shadow:0 8px 18px #14532d33}}
+.card span{{color:#52675a;font-size:.85rem}} .card b{{display:block;color:#14432a;font-size:1.45rem}}
+.stTabs [data-baseweb="tab"]{{background:#e8f3df;border-radius:10px 10px 0 0;padding:8px 16px}}
+.stTabs [aria-selected="true"]{{background:#14532d}} .stTabs [aria-selected="true"] p{{color:#fff!important}}
+</style>""", unsafe_allow_html=True)
+
+head, toggle = st.columns([4, 1])
+lang = toggle.radio("Language", ["English", "தமிழ்"], index=1, horizontal=True, label_visibility="collapsed")
 
 
 def t(ta, en):
     return ta if lang == "தமிழ்" else en
 
 
-picked = st.sidebar.multiselect(t("சந்தைகள் (காலி = எல்லாம்)", "Markets (empty = all)"),
-                                sorted(df["market"].unique()))
-months = sorted(df["date"].dt.strftime("%Y-%m").unique(), reverse=True)
-period = st.sidebar.selectbox(t("காலம்", "Period"), ["all", "30", "90"] + months,
-                              format_func=lambda p: {"all": t("முழு தரவு", "All data"),
-                                                     "30": t("கடைசி 30 நாள்", "Last 30 days"),
-                                                     "90": t("கடைசி 90 நாள்", "Last 90 days")}.get(p, p))
-last = df["date"].max()
-st.sidebar.info(t("கடைசி தகவல்: ", "Data up to: ") + f"{last:%d-%m-%Y}")
+def cards(items):
+    for col, (label, value) in zip(st.columns(len(items)), items):
+        col.markdown(f'<div class="card"><span>{label}</span><b>{value}</b></div>', unsafe_allow_html=True)
 
-mine = df[df["market"].isin(picked)] if picked else df
-if period in ("30", "90"):
-    view = mine[mine["date"] > last - pd.Timedelta(days=int(period))]
-elif period == "all":
-    view = mine
-else:
-    view = mine[mine["date"].dt.strftime("%Y-%m") == period]
 
-# ---------- Header ----------
-image = BASE / "assets" / "tomato_farm.png"
-back = "linear-gradient(120deg,#14532d,#b91c1c)"
-if image.exists():
-    pic = base64.b64encode(image.read_bytes()).decode()
-    back = f"linear-gradient(rgba(10,40,20,.55),rgba(10,40,20,.55)),url(data:image/png;base64,{pic})"
-st.markdown(f"""<style>
-.stApp {{background:#f6f8f3;}}
-.hero {{background:{back};background-size:cover;background-position:center;
-border-radius:18px;padding:48px 28px;margin-bottom:18px;}}
-.hero h1,.hero p {{color:#fff !important;margin:0;}}
-[data-testid="stMetric"] {{background:#fff;border:1px solid #dbe5d3;border-left:6px solid #c0392b;
-border-radius:14px;padding:14px;}}
-</style><div class="hero"><h1>🍅 {t("தக்காளி சந்தை வழிகாட்டி", "Tomato Market Guide")}</h1>
-<p>{t("கோயம்புத்தூர் மற்றும் திருப்பூர் சந்தைகள்", "Coimbatore and Tiruppur markets")}</p></div>""",
-            unsafe_allow_html=True)
+def show(fig, title, height=340):
+    fig.update_layout(title=title, height=height, template="plotly_white", margin=dict(l=10, r=10, t=50, b=10))
+    st.plotly_chart(fig)
 
+
+head.title("🍅 " + t("வேளாண் சந்தை ஆய்வு", "Agricultural Market Intelligence"))
+head.caption(t("கோயம்புத்தூர் மற்றும் திருப்பூர் · தமிழ்நாடு", "Coimbatore & Tiruppur · Tamil Nadu"))
+st.markdown(f'<div class="hero"><h2>{t("தக்காளி சந்தை வழிகாட்டி", "Tomato Market Guide")}</h2>'
+            f'<p>{t("பார்க்க · ஒப்பிட · ஆராய", "Explore · Compare · Analyse")}</p></div>', unsafe_allow_html=True)
 if (pd.Timestamp.today() - last).days > 3:
-    st.warning(t(f"இவை {last:%d-%m-%Y} வரையிலான பழைய விலைகள். இன்றைய விலை அல்ல.",
-                 f"Old prices, up to {last:%d %b %Y}. Not today's prices."))
+    st.warning(t(f"பழைய விலைகள்: {last:%d-%m-%Y} வரை மட்டும்.", f"Old prices, only up to {last:%d %b %Y}."))
 
-farmer, analysis, records = st.tabs([t("🌾 விவசாயி", "🌾 Farmer"), t("📊 ஆய்வு", "📊 Analysis"),
-                                     t("📋 தரவு", "📋 Data")])
+side = st.sidebar
+side.markdown(f'<div class="brand">🍅 Tomato Intelligence<br><small>{t("சந்தை ஆய்வு", "Market Analytics")}</small></div>',
+              unsafe_allow_html=True)
+span = side.date_input(t("📅 காலம்", "📅 Analysis period"), (first.date(), last.date()), first.date(), last.date(),
+                       format="DD/MM/YYYY")
+every = sorted(df["market"].unique())
+picked = side.multiselect(t("📍 சந்தைகள் (காலி = எல்லாம்)", "📍 Markets (empty = all)"), every) or every
+columns = {t("பொது விலை", "Modal price"): "modal_price", t("குறைந்த விலை", "Minimum price"): "min_price",
+           t("அதிக விலை", "Maximum price"): "max_price"}
+column = columns[side.selectbox(t("💰 விலை வகை", "💰 Price type"), list(columns))]
+data = df[df["market"].isin(picked) & df["date"].between(pd.Timestamp(span[0]), pd.Timestamp(span[-1]))].copy()
+if data.empty:
+    st.warning(t("இந்தத் தேர்வில் தகவல் இல்லை.", "No data for this selection."))
+    st.stop()
+data["price"] = data[column]
+side.markdown(f'<div class="card"><span>{t("தேர்ந்த பதிவுகள்", "Selected records")}</span><b>{len(data):,} / {len(df):,}</b></div>',
+              unsafe_allow_html=True)
+if (ASSETS / "basket.png").exists():
+    side.image(str(ASSETS / "basket.png"))
+
+mean = data.groupby("market")["price"].mean().sort_values()
+cv = (data.groupby("market")["price"].std() / mean * 100).dropna().sort_values()
+monthly = data.groupby(data["date"].dt.strftime("%Y-%m")).agg(price=("price", "mean"), records=("price", "size"))
+cards([(t("₹ சராசரி / குவிண்டால்", "₹ Average / quintal"), f"₹{data['price'].mean():,.0f}"),
+       (t("🏆 அதிகபட்ச விலை", "🏆 Highest price"), f"₹{data['price'].max():,.0f}"),
+       (t("🏪 சந்தைகள்", "🏪 Markets"), data["market"].nunique()),
+       (t("🗂 பதிவுகள்", "🗂 Records"), f"{len(data):,}"),
+       (t("📅 மாதங்கள்", "📅 Months"), len(monthly))])
+
+overview, farmer, trends, compare, risk, explorer = st.tabs([
+    t("🏠 மேலோட்டம்", "🏠 Overview"), t("🌾 விவசாயி", "🌾 Farmer"), t("📈 விலை போக்கு", "📈 Price Trends"),
+    t("⇄ ஒப்பீடு", "⇄ Comparison"), t("🛡 நிலைத்தன்மை", "🛡 Stability"), t("📋 தரவு", "📋 Data")])
+daily = data.groupby("date", as_index=False)["price"].mean()
+
+with overview:
+    left, right = st.columns([1.6, 1])
+    with left:
+        weekly = daily.set_index("date")["price"].resample("W").mean().dropna()
+        show(px.area(x=weekly.index, y=weekly.values, color_discrete_sequence=["#2e7d32"],
+                     labels={"x": "", "y": "₹"}), t("விலை ஏற்ற இறக்கம் (வாரம்)", "Price movement (weekly)"))
+    with right:
+        show(px.bar(x=mean.tail(5).values, y=mean.tail(5).index, orientation="h", text_auto=",.0f",
+                    color_discrete_sequence=["#43a047"], labels={"x": "₹", "y": ""}),
+             t("🏆 அதிக சராசரி விலை சந்தைகள்", "🏆 Top markets by average price"))
+    left, right = st.columns([1.6, 1])
+    with left:
+        fig = make_subplots(specs=[[{"secondary_y": True}]])
+        fig.add_bar(x=monthly.index, y=monthly["records"], name=t("பதிவுகள்", "Records"), marker_color="#a5d6a7")
+        fig.add_scatter(x=monthly.index, y=monthly["price"], name="₹", line_color="#14532d", secondary_y=True)
+        show(fig, t("📅 மாத நிலவரம்", "📅 Monthly market pulse"))
+    with right:
+        st.subheader(t("💡 முக்கிய தகவல்கள்", "💡 Key insights"))
+        st.success(t(f"அதிக சராசரி விலை: {mean.index[-1]}", f"Highest average price: {mean.index[-1]}"))
+        if len(cv):
+            st.success(t(f"விலை குறைவாக மாறியது: {cv.index[0]}", f"Least price variation: {cv.index[0]}"))
+        st.success(t(f"அதிக விலை மாதம்: {monthly['price'].idxmax()}", f"Highest price month: {monthly['price'].idxmax()}"))
+        st.caption(t("இவை கடந்த கால தகவல்; கணிப்பு அல்ல.", "Past data only, not a forecast."))
 
 with farmer:
-    latest = mine.groupby("market").tail(1)
-    recent = latest[latest["date"] >= last - pd.Timedelta(days=7)].sort_values("kg", ascending=False)
+    latest = df[df["market"].isin(picked)].groupby("market").tail(1)
+    recent = latest[latest["date"] >= last - pd.Timedelta(days=7)]
     if recent.empty:
-        st.info(t("கடைசி 7 நாளில் இந்த சந்தைகளுக்கு விலை இல்லை.",
-                  "No price for these markets in the last 7 days."))
+        st.info(t("சமீபத்திய விலை இல்லை.", "No recent price."))
     else:
-        st.subheader(t("அதிக விலை சந்தைகள் (கடைசி பதிவு)", "Highest prices (last report)"))
-        for col, medal, (_, r) in zip(st.columns(3), "🥇🥈🥉", recent.head(3).iterrows()):
-            col.metric(f"{medal} {r['market']}", f"₹{r['kg']:.0f} / kg")
-            col.caption(f"{r['date']:%d-%m-%Y}")
-        st.subheader(t("🧮 உங்கள் கணக்கு", "🧮 Your calculation"))
         kilos = st.slider(t("எத்தனை கிலோ?", "How many kg?"), 50, 5000, 500, 50)
-        edit = st.data_editor(
-            recent[["market", "kg"]].assign(transport=0), hide_index=True,
-            disabled=["market", "kg"], width="stretch",
-            column_config={"market": t("சந்தை", "Market"), "kg": t("₹ / கிலோ", "₹ / kg"),
-                           "transport": st.column_config.NumberColumn(
-                               t("✏️ வண்டி வாடகை ₹", "✏️ Transport ₹"), min_value=0)})
+        edit = st.data_editor(recent[["market", "kg"]].assign(transport=0), hide_index=True, disabled=["market", "kg"],
+                              column_config={"market": t("சந்தை", "Market"), "kg": "₹ / kg",
+                                             "transport": st.column_config.NumberColumn(t("✏️ வண்டி வாடகை ₹", "✏️ Transport ₹"), min_value=0)})
         edit["net"] = edit["kg"] * kilos - edit["transport"].fillna(0)
-        top = edit.loc[edit["net"].idxmax()]
-        st.success(f"### {top['market']}: ₹{top['net']:,.0f}")
-        fig = px.bar(edit.sort_values("net"), x="net", y="market", text_auto=",.0f",
-                     color="net", color_continuous_scale=["#f4b183", "#2e7d32"],
-                     labels={"net": t("கையில் ₹", "Amount left ₹"), "market": ""})
-        fig.update_layout(coloraxis_showscale=False)
-        st.plotly_chart(fig)
+        cards([(f"{m} {r.market}", f"₹{r.net:,.0f}") for m, r in zip("🥇🥈🥉", edit.nlargest(3, "net").itertuples())])
 
-with analysis:
-    if view.empty:
-        st.info(t("இந்த தேர்வுக்கு தரவு இல்லை.", "No data for this selection."))
-    else:
-        # Fair ranking: compare each price with all markets' average on the same date.
-        base = df.groupby("date")["kg"].agg(["mean", "count"])
-        fair = view.join(base, on="date")
-        fair = fair[fair["count"] >= 5]
-        fair["diff"] = (fair["kg"] / fair["mean"] - 1) * 100
-        rank = fair.groupby("market")["diff"].mean().sort_values()
-        cv = view.groupby("market")["kg"].agg(lambda x: x.std() / x.mean() * 100).dropna()
-        monthly = view.groupby(view["date"].dt.strftime("%Y-%m"))["kg"].mean()
-        a, b, c = st.columns(3)
-        if not rank.empty:
-            a.metric(t("💰 அதே நாளில் அதிக விலை", "💰 Best on the same dates"),
-                     rank.index[-1], f"{rank.iloc[-1]:+.1f}%")
-        if not cv.empty:
-            b.metric(t("⚖️ குறைவான மாற்றம்", "⚖️ Steadiest"), cv.idxmin())
-        c.metric(t("📅 அதிக விலை மாதம்", "📅 Highest month"), monthly.idxmax(),
-                 f"₹{monthly.max():.0f}/kg", delta_color="off")
+with trends:
+    step = st.radio(t("கால அளவு", "Group by"), ["D", "W", "MS"], horizontal=True,
+                    format_func={"D": t("நாள்", "Daily"), "W": t("வாரம்", "Weekly"), "MS": t("மாதம்", "Monthly")}.get)
+    series = daily.set_index("date")["price"].resample(step).mean().dropna()
+    fig = px.line(x=series.index, y=series.values, markers=True, labels={"x": "", "y": "₹"})
+    fig.update_xaxes(rangeslider_visible=True)
+    show(fig, t("விலை போக்கு", "Price trend"), 420)
 
-        st.subheader(t("விலை போக்கு", "Price trend"))
-        daily = view.groupby("date", as_index=False)["kg"].mean()
-        fig = px.area(daily, x="date", y="kg", color_discrete_sequence=["#c0392b"],
-                      labels={"date": "", "kg": "₹ / kg"})
-        fig.update_xaxes(rangeslider_visible=True)
-        st.plotly_chart(fig)
+with compare:
+    show(px.line(data, x="date", y="price", color="market", labels={"date": "", "price": "₹"}),
+         t("சந்தை ஒப்பீடு (பெயரை அழுத்தி மறைக்கலாம்)", "Compare markets (tap a name to hide)"), 420)
 
-        if not rank.empty:
-            st.subheader(t("சந்தை ஒப்பீடு: அதே நாள் சராசரியை விட %",
-                           "Markets: % above or below the same-day average"))
-            st.plotly_chart(px.bar(rank.reset_index(), x="diff", y="market", text_auto=".1f",
-                                   color="diff", color_continuous_scale="RdYlGn",
-                                   labels={"diff": "%", "market": ""}))
+with risk:
+    show(px.bar(x=cv.values, y=cv.index, orientation="h", color=cv.values, color_continuous_scale="RdYlGn_r",
+                labels={"x": "CV %", "y": ""}), t("குறைவு = விலை குறைவாக மாறியது", "Lower = steadier price"), 440)
 
-        st.subheader(t("எந்த கிழமையில் விலை அதிகம்?", "Which weekday pays more?"))
-        week = view.groupby(view["date"].dt.dayofweek)["kg"].mean()
-        names = t("திங்கள் செவ்வாய் புதன் வியாழன் வெள்ளி சனி ஞாயிறு",
-                  "Mon Tue Wed Thu Fri Sat Sun").split()
-        st.plotly_chart(px.bar(x=[names[i] for i in week.index], y=week.values,
-                               labels={"x": "", "y": "₹ / kg"},
-                               color_discrete_sequence=["#2e7d32"]))
-
-        if "quantity" in view and view["quantity"].notna().any():
-            st.subheader(t("வரத்து அதிகமானால் விலை குறையுமா?", "Do larger arrivals mean lower prices?"))
-            st.plotly_chart(px.scatter(view, x="quantity", y="kg", color="market",
-                                       labels={"quantity": t("வரத்து", "Quantity"), "kg": "₹ / kg"}))
-
-with records:
-    table = view[["date", "market", "kg", "quantity"]].sort_values("date", ascending=False)
-    st.dataframe(table, hide_index=True, width="stretch")
+with explorer:
+    table = data[["date", "market", "modal_price", "min_price", "max_price", "quantity"]].sort_values("date", ascending=False)
+    st.dataframe(table, hide_index=True)
     st.download_button(t("⬇ பதிவிறக்கு", "⬇ Download"), table.to_csv(index=False), "tomato.csv")
